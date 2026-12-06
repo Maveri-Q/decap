@@ -162,11 +162,12 @@ export async function runAgent(arena: Arena, provider: LlmProvider | null, opts:
   agent.settleOutcome();
   if (log.fallback) {
     const base = agent.baseline();
-    const prefix = provider && log.decisions!.length ? 'The LLM agent started the run' : 'The LLM agent did not run';
+    const prefix =
+      provider && log.decisions!.length ? `The LLM agent started the run, then stopped (${log.fallback}).` : `The LLM agent could not start (${log.fallback}).`;
     log.explanation = {
       by: 'template (fallback)',
       text:
-        `${prefix}, then stopped: ${log.fallback}. Fixed code finished the job` +
+        `${prefix} Fixed code finished the job` +
         (base ? `: the fixed-rule bot ran bounty ${base.bountyId} and the outcome was "${base.outcome}". Its own run log has the details. ${base.explanation?.text ?? ''}` : '. See the steps above.'),
     };
   }

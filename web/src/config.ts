@@ -66,3 +66,21 @@ export function addressUrl(a: string): string | null {
   const e = config().explorer;
   return e ? `${e}/address/${a}` : null;
 }
+
+/**
+ * The winner's label for display. Our own bots are always shown as AI, even if their wallet had
+ * not declared itself on chain before the win (then the chain says "Human", and we say so).
+ */
+export function winnerTag(winner: string, label: number, labels: readonly string[]): string {
+  const bot = config().bots[winner.toLowerCase()];
+  if (bot && label === 0) {
+    const who = bot.kind === 'llm-agent' ? 'Our LLM agent' : bot.kind === 'sat-baseline' ? 'Our SAT bot' : bot.name;
+    return `${who} (AI). The chain says Human: the wallet had not declared yet.`;
+  }
+  return labels[label] ?? '';
+}
+
+/** True if an AI won: a declared or verified AI label, or one of our own bots. */
+export function wonByAi(winner: string, label: number): boolean {
+  return label > 0 || !!config().bots[winner.toLowerCase()];
+}

@@ -4,7 +4,7 @@ import {
   ARENA_ABI, LABELS, Mode, Status, ZERO, agentInfo, blockNumber, challengeInputs, circuitInfo, commitOf, evalCircuit, getBounty, getRecord,
   labelOf, nftOwed, winningAnswer, balanceOf, hintsStopped, type Bounty,
 } from '../chain';
-import { chipInfo, config } from '../config';
+import { chipInfo, config, winnerTag } from '../config';
 import { compile, intToBits, packBits, bytesToHex } from '../../../chips/src/netlist';
 import { loadFlat } from '../netlists';
 import { connect, currentAccount, onAccountChange, send } from '../wallet';
@@ -119,7 +119,7 @@ async function recordCard(b: Bounty): Promise<HTMLElement> {
   if (b.status === Status.PENDING) {
     const now = await blockNumber();
     card.append(
-      h('p', {}, 'Someone revealed a correct answer: ', addr(b.winner), ` (${LABELS[b.winnerLabel]}). Anyone who committed earlier can still reveal until block ${b.claimEndBlock}. Now: block ${now}.`),
+      h('p', {}, 'Someone revealed a correct answer: ', addr(b.winner), ` (${winnerTag(b.winner, b.winnerLabel, LABELS)}). Anyone who committed earlier can still reveal until block ${b.claimEndBlock}. Now: block ${now}.`),
     );
     if (now > b.claimEndBlock) card.append(actionButton('Close the bounty and pay the winner', () => send(config().arena, ARENA_ABI, 'finalize', [b.id])));
     return card;
@@ -134,7 +134,7 @@ async function recordCard(b: Bounty): Promise<HTMLElement> {
         'dl',
         { class: 'facts' },
         h('dt', {}, 'Winner'),
-        h('dd', {}, addr(r.winner), ` ${LABELS[r.winnerLabel]}`, bot ? h('span', {}, ' · ', h('a', { href: bot.code, target: '_blank', rel: 'noopener' }, bot.name)) : null),
+        h('dd', {}, addr(r.winner), ` ${winnerTag(r.winner, r.winnerLabel, LABELS)}`, bot ? h('span', {}, ' · ', h('a', { href: bot.code, target: '_blank', rel: 'noopener' }, bot.name)) : null),
         declared ? [h('dt', {}, 'Agent says'), h('dd', {}, declared)] : [],
         h('dt', {}, 'Blocks to crack'),
         h('dd', {}, String(r.blocksToSolve)),

@@ -1,5 +1,5 @@
 import { allBounties, Mode, Status, type Bounty, LABELS } from '../chain';
-import { chipInfo, config } from '../config';
+import { chipInfo, config, winnerTag, wonByAi } from '../config';
 import { h, loading, money, pill, timeLeft, addr, when } from '../ui';
 
 export function chipName(b: Bounty): string {
@@ -33,7 +33,7 @@ export async function arenaPage(root: HTMLElement): Promise<void> {
   const cracked = bounties.filter((b) => b.status === Status.CRACKED || b.status === Status.PENDING);
   const survived = bounties.filter((b) => b.status === Status.SURVIVED);
   const prizeOpen = open.reduce((s, b) => s + b.prize, 0n);
-  const aiWins = cracked.filter((b) => b.winnerLabel > 0).length;
+  const aiWins = cracked.filter((b) => wonByAi(b.winner, b.winnerLabel)).length;
   const attempts = bounties.reduce((s, b) => s + b.commits, 0);
   const wallets = new Set([...bounties.map((b) => b.sponsor.toLowerCase()), ...cracked.map((b) => b.winner.toLowerCase())]).size;
 
@@ -73,7 +73,7 @@ export async function arenaPage(root: HTMLElement): Promise<void> {
         b.status === Status.OPEN
           ? timeLeft(b.deadline)
           : b.winner !== '0x0000000000000000000000000000000000000000'
-            ? h('span', {}, addr(b.winner), h('div', { class: 'muted' }, LABELS[b.winnerLabel] ?? ''))
+            ? h('span', {}, addr(b.winner), h('div', { class: 'muted' }, winnerTag(b.winner, b.winnerLabel, LABELS)))
             : when(b.deadline),
       ),
     );

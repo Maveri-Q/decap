@@ -18,3 +18,5 @@ dist/
 *.zip
 /solver/runs/
 /solver/scratch-tmp/
+/scratch-local-site/
+/solver/runs-fork/

@@ -1,6 +1,6 @@
 import type { Address } from 'viem';
 import { certificationOf, LABELS } from '../chain';
-import { chipInfo, config } from '../config';
+import { chipInfo, config, winnerTag } from '../config';
 import { h, loading, money, shortAddr } from '../ui';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -20,7 +20,7 @@ export async function badgePage(root: HTMLElement, processor: string, idStr: str
   }
   const days = Number(r.end - r.start) / 86400;
   const headline = r.cracked ? `CRACKED in ${r.blocksToSolve} blocks` : `SURVIVED ${days < 1 ? `${Math.round(days * 24)} hours` : `${days.toFixed(1)} days`}`;
-  const sub = r.cracked ? `by ${LABELS[r.winnerLabel]} ${shortAddr(r.winner)}` : `${r.commits} commits, ${r.wrongReveals} wrong reveals`;
+  const sub = r.cracked ? `by ${shortAddr(r.winner)}, ${winnerTag(r.winner, r.winnerLabel, LABELS)}` : `${r.commits} commits, ${r.wrongReveals} wrong reveals`;
   const color = r.cracked ? '#a1281f' : '#1f4fa1';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="180" viewBox="0 0 360 180" font-family="system-ui, sans-serif">
   <rect width="360" height="180" rx="12" fill="#fff" stroke="${color}" stroke-width="3"/>
