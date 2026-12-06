@@ -83,4 +83,10 @@ write('oracle', null, generateOracle(), false);
   const seed = s();
   write('crunchy7', seed, generateCrunchy(seed, { rounds: 7 }), true);
 }
+{
+  // Second 7-round chip, posted 2026-12-06 with 30-minute hints after crunchy7's hints stopped
+  // (the first hint went out late). Fresh seed, so nothing carries over from crunchy7.
+  const seed = s();
+  write('crunchy7b', seed, generateCrunchy(seed, { rounds: 7 }), true);
+}
 console.log(`\nSecrets are in ${out}. Back this folder up offline. Never commit or share it.`);

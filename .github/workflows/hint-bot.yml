@@ -1,19 +1,23 @@
-# Hint bot for the crunchy7 bounty on X Layer mainnet.
+# Hint + crack bot for the crunchy7b bounty on X Layer mainnet.
 #
-# The arena gives away one answer bit every 4 hours. Each hint must be sent within 1 hour of being
-# due, or hints stop for good. This job runs every 15 minutes, sends any hint that is due, and exits.
-# So no laptop has to stay on.
+# crunchy7b gives away one answer bit every 30 minutes. Each hint must be sent within 1 hour of
+# being due, or hints stop for good. After each new hint, the SAT bot tries to crack the chip
+# (10-minute limit). The number of hints it needed is the chip's strength score.
+#
+# Why not just a timer: GitHub's scheduled runs can be hours late (that is how the first crunchy7
+# lost its hints). So each run works for about 5.5 hours, then starts the next run itself. The
+# timer below is only a backup in case a run dies.
 #
 # Repository secrets (Settings > Secrets and variables > Actions), never in the code:
-#   HINT_PRIVATE_KEY  key of a small wallet that only pays gas for hints (about 0.005 OKB)
-#   CRUNCHY7_HINTS    JSON with crunchy7's solutionBits and hintSalts (from secrets/mainnet/crunchy7.json)
-# Anyone can send a hint, because the arena checks each bit against the defender's commitment.
-name: Hint bot (crunchy7)
+#   HINT_PRIVATE_KEY    small wallet that pays gas for hints
+#   SOLVER_PRIVATE_KEY  the SAT bot's wallet (pays gas for commit and reveal, receives the prize)
+#   CRUNCHY7B_HINTS     JSON with crunchy7b's solutionBits and hintSalts
+name: Hint + crack bot (crunchy7b)
 
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
+  schedule:
+    - cron: '*/20 * * * *'
 
 concurrency:
   group: hint-bot
@@ -21,11 +25,12 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
-  hints:
+  bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -35,15 +40,55 @@ jobs:
           cache-dependency-path: solver/package-lock.json
       - run: npm ci
         working-directory: solver
-      - name: Send any hint that is due
+
+      - name: Release hints and try to crack (about 5.5 hours)
+        id: loop
         working-directory: solver
         env:
           RPC_URL: https://rpc.xlayer.tech
           ARENA_ADDRESS: '0x1bA15Ddf9615f575eF3CbE8a9FC76372635bd6e2'
           HINT_PRIVATE_KEY: ${{ secrets.HINT_PRIVATE_KEY }}
-          CRUNCHY7_HINTS: ${{ secrets.CRUNCHY7_HINTS }}
+          SOLVER_PRIVATE_KEY: ${{ secrets.SOLVER_PRIVATE_KEY }}
+          CRUNCHY7B_HINTS: ${{ secrets.CRUNCHY7B_HINTS }}
+          CRACK_TIMEOUT_SECONDS: '600'
         run: |
           umask 077
-          printf '%s' "$CRUNCHY7_HINTS" > "$RUNNER_TEMP/crunchy7.json"
-          npm run bot -- hints 6 --secrets "$RUNNER_TEMP/crunchy7.json" --send --mainnet --once
-          rm -f "$RUNNER_TEMP/crunchy7.json"
+          printf '%s' "$CRUNCHY7B_HINTS" > "$RUNNER_TEMP/hints.json"
+          B=$(node -p "require('../contracts/deployments/xlayer-crunchy7b.json').bountyId")
+          echo "crunchy7b is bounty $B"
+          field() { node -e "process.stdout.write(String(JSON.parse(process.argv[1])[process.argv[2]]))" "$1" "$2"; }
+          END=$((SECONDS + 330 * 60))
+          tried=-1
+          while [ $SECONDS -lt $END ]; do
+            if ! st=$(npm run -s bot -- status "$B"); then echo "could not read the bounty, trying again in 60 s"; sleep 60; continue; fi
+            echo "$(date -u +%H:%M:%S) $st"
+            if [ "$(field "$st" status)" != "OPEN" ]; then echo "bounty is closed: nothing left to do"; echo "done=1" >> "$GITHUB_OUTPUT"; break; fi
+            hr=$(field "$st" hintsRevealed)
+            if [ "$hr" != "$tried" ]; then
+              tried=$hr
+              echo "::group::Crack attempt with $hr hints public"
+              npm run -s bot -- run "$B" --send --mainnet || echo "crack attempt failed"
+              echo "::endgroup::"
+              continue
+            fi
+            if [ "$(field "$st" hintsLate)" = "true" ] || [ "$hr" = "$(field "$st" hintCount)" ]; then
+              echo "no more hints will come, and the bot already tried with $hr hints"; echo "done=1" >> "$GITHUB_OUTPUT"; break
+            fi
+            npm run -s bot -- hints "$B" --secrets "$RUNNER_TEMP/hints.json" --send --mainnet --max-wait 900 || echo "hint step failed"
+            sleep 30
+          done
+          rm -f "$RUNNER_TEMP/hints.json"
+
+      - name: Keep the bot's run logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-logs-${{ github.run_id }}
+          path: solver/runs/
+          if-no-files-found: ignore
+
+      - name: Start the next run
+        if: ${{ !cancelled() && steps.loop.outputs.done != '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run hint-bot.yml --ref main -R "${{ github.repository }}"

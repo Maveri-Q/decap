@@ -18,7 +18,7 @@ import { existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Address, Hex } from 'viem';
-import { Arena } from './arena.js';
+import { Arena, Status } from './arena.js';
 import { runBounty } from './bot.js';
 import { runAgent } from './agent.js';
 import { providerFromEnv } from './llm.js';
@@ -89,9 +89,19 @@ Outcome: ${log.outcome}${log.fallback ? ` (fallback: ${log.fallback})` : ''}`);
     const args = process.argv.slice(3);
     const si = args.indexOf('--secrets');
     if (si < 0 || !args[si + 1]) throw new Error('give the chip secrets file: --secrets ../secrets/mainnet/<chip>.json');
-    // --once: for a timer (GitHub Actions). Sends what is due, waits at most 15 min, then exits.
-    const n = await runHints(arena, BigInt(arg), loadHintSecrets(args[si + 1]!), { send, maxWaitSeconds: flags.has('--once') ? 900 : undefined });
+    // --once: for a timer. Sends what is due, waits at most 15 min (or --max-wait <seconds>), then exits.
+    const mi = args.indexOf('--max-wait');
+    const maxWaitSeconds = mi >= 0 ? Number(args[mi + 1]) : flags.has('--once') ? 900 : undefined;
+    if (maxWaitSeconds !== undefined && !(maxWaitSeconds >= 0)) throw new Error('--max-wait needs a number of seconds');
+    const n = await runHints(arena, BigInt(arg), loadHintSecrets(args[si + 1]!), { send, maxWaitSeconds });
     console.log(`Released ${n} hints.`);
+    return;
+  }
+  if (cmd === 'status') {
+    // One line of JSON, for scripts (the GitHub hint job reads it).
+    if (!arg || arg.startsWith('--')) throw new Error('give a bounty id');
+    const b = await arena.bounty(BigInt(arg));
+    console.log(JSON.stringify({ status: Status[b.status], hintsRevealed: b.hintsRevealed, hintCount: b.hintCount, hintsLate: b.hintsLate }));
     return;
   }
   if (cmd === 'declare') {
@@ -104,7 +114,7 @@ Outcome: ${log.outcome}${log.fallback ? ` (fallback: ${log.fallback})` : ''}`);
     console.log(`Declared as AI agent. tx ${r.hash}`);
     return;
   }
-  console.log('Commands: solve <id> | run <id> --send [--mainnet] [--no-finalize] [--no-withdraw] | agent [--bounty <id>] [--send] [--mainnet] | hints <id> --secrets <file> [--send] [--mainnet] [--once] | declare "<link>" --send [--agent]');
+  console.log('Commands: solve <id> | run <id> --send [--mainnet] [--no-finalize] [--no-withdraw] | agent [--bounty <id>] [--send] [--mainnet] | hints <id> --secrets <file> [--send] [--mainnet] [--once | --max-wait <s>] | status <id> | declare "<link>" --send [--agent]');
 }
 
 main().catch((e) => {
