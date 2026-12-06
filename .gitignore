@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+/contracts/out/
+/contracts/cache/
+/contracts/broadcast/*/dry-run/
+/web/public/config.json
+/web/public/chips.json
+/web/public/runs/
+
+# Mainnet chip answers, seeds and hint salts. Never commit.
+/secrets/
+
+# Backups of secrets, bot run logs (they hold salts) and scratch files. Never commit.
+*.zip
+/solver/runs/
+/solver/scratch-tmp/

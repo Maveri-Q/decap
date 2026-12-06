@@ -1,0 +1,86 @@
+import { getBounty, getRecord, LABELS, Status } from '../chain';
+import { config } from '../config';
+import { h, loading, pill, tx } from '../ui';
+import { loadRuns } from './bounty';
+
+export async function testbedPage(root: HTMLElement): Promise<void> {
+  root.append(
+    h('h1', {}, 'Testbed: published locking schemes, attacked for real'),
+    h(
+      'p',
+      { class: 'lede' },
+      'Three locking schemes from research papers, on the same 8-bit ALU, attacked by the same bot. RLL falls to the plain SAT attack. SARLock and Anti-SAT hold against it, as their papers say. But each wrong key breaks only a few inputs, and this arena checks keys on random inputs. So an approximate attack wins.',
+    ),
+  );
+  const ids = Object.keys(config().testbed);
+  if (!ids.length) {
+    root.append(h('p', {}, 'The testbed chips are not posted on this network yet.'));
+    return;
+  }
+  const wait = loading();
+  root.append(wait);
+  const runs = await loadRuns();
+  const rows = await Promise.all(
+    ids.map(async (id) => {
+      const b = await getBounty(BigInt(id));
+      const rec = b.status === Status.CRACKED ? await getRecord(b.id) : null;
+      const run = runs.find((r) => r.log.bountyId === id && r.log.outcome !== 'error');
+      return { id, scheme: config().testbed[id]!, b, rec, run };
+    }),
+  );
+  wait.remove();
+  root.append(
+    h(
+      'div',
+      { class: 'table-wrap' },
+      h(
+        'table',
+        {},
+        h('thead', {}, h('tr', {}, h('th', {}, 'Scheme'), h('th', {}, 'Key bits'), h('th', {}, 'Status'), h('th', {}, 'Cracked by'), h('th', {}, 'Blocks to crack'), h('th', {}, 'Strength score'), h('th', {}, 'Key type'), h('th', {}, 'Reveal tx'))),
+        h(
+          'tbody',
+          {},
+          rows.map(({ id, scheme, b, rec, run }) =>
+            h(
+              'tr',
+              { class: 'click', onclick: () => (location.hash = `#/b/${id}`) },
+              h('td', {}, h('a', { href: `#/b/${id}` }, scheme)),
+              h('td', {}, String(b.answerBits)),
+              h('td', {}, pill(b)),
+              h('td', {}, rec ? LABELS[rec.winnerLabel] : b.status === Status.PENDING ? `${LABELS[b.winnerLabel]} (pending)` : '–'),
+              h('td', {}, rec ? String(rec.blocksToSolve) : '–'),
+              h('td', {}, rec ? `${rec.hiddenBits} bits` : '–'),
+              h('td', {}, run?.log.exact === true ? 'Exact' : run?.log.exact === false ? 'Approximate' : '–'),
+              h('td', {}, (() => {
+                const t = run?.log.steps.find((s) => s.step === 'reveal' && s.tx)?.tx;
+                return t ? tx(t) : '–';
+              })()),
+            ),
+          ),
+        ),
+      ),
+    ),
+    h('h2', {}, 'Measured on a laptop'),
+    h(
+      'div',
+      { class: 'table-wrap' },
+      h(
+        'table',
+        {},
+        h('thead', {}, h('tr', {}, h('th', {}, 'Chip'), h('th', {}, 'Exact SAT attack'), h('th', {}, 'Approximate attack'), h('th', {}, 'Wrong inputs with that key'))),
+        h(
+          'tbody',
+          {},
+          h('tr', {}, h('td', {}, 'RLL, 32-bit key'), h('td', {}, 'Cracked: 9 DIPs, under 1 s'), h('td', {}, 'Same (ends exact)'), h('td', {}, '0 of 262,144')),
+          h('tr', {}, h('td', {}, 'SARLock + RLL, 16 + 16'), h('td', {}, 'Held: not done after 10 min'), h('td', {}, 'Cracked: 0.6 s'), h('td', {}, '4 of 262,144')),
+          h('tr', {}, h('td', {}, 'Anti-SAT + RLL, 16 + 32'), h('td', {}, 'Held: not done after 10 min'), h('td', {}, 'Cracked: 0.3 s'), h('td', {}, '2 of 262,144')),
+        ),
+      ),
+    ),
+    h(
+      'p',
+      { class: 'muted' },
+      'A DIP is one step of the SAT attack: an input that tells two remaining keys apart. Full method, sources and the differences from each paper are in docs/TESTBED.md in the repo. You can run the same attacks on each chip page, in your browser.',
+    ),
+  );
+}

@@ -1,0 +1,23 @@
+{
+  "name": "decap-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DECAP web app: arena, chip pages, attack lab, leaderboard, testbed.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "devchain": "tsx scripts/devchain.ts"
+  },
+  "dependencies": {
+    "logic-solver": "^2.0.1",
+    "viem": "^2.58.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  }
+}

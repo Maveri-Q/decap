@@ -1,0 +1,49 @@
+# Hint bot for the crunchy7 bounty on X Layer mainnet.
+#
+# The arena gives away one answer bit every 4 hours. Each hint must be sent within 1 hour of being
+# due, or hints stop for good. This job runs every 15 minutes, sends any hint that is due, and exits.
+# So no laptop has to stay on.
+#
+# Repository secrets (Settings > Secrets and variables > Actions), never in the code:
+#   HINT_PRIVATE_KEY  key of a small wallet that only pays gas for hints (about 0.005 OKB)
+#   CRUNCHY7_HINTS    JSON with crunchy7's solutionBits and hintSalts (from secrets/mainnet/crunchy7.json)
+# Anyone can send a hint, because the arena checks each bit against the defender's commitment.
+name: Hint bot (crunchy7)
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: hint-bot
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  hints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: solver/package-lock.json
+      - run: npm ci
+        working-directory: solver
+      - name: Send any hint that is due
+        working-directory: solver
+        env:
+          RPC_URL: https://rpc.xlayer.tech
+          ARENA_ADDRESS: '0x1bA15Ddf9615f575eF3CbE8a9FC76372635bd6e2'
+          HINT_PRIVATE_KEY: ${{ secrets.HINT_PRIVATE_KEY }}
+          CRUNCHY7_HINTS: ${{ secrets.CRUNCHY7_HINTS }}
+        run: |
+          umask 077
+          printf '%s' "$CRUNCHY7_HINTS" > "$RUNNER_TEMP/crunchy7.json"
+          npm run bot -- hints 6 --secrets "$RUNNER_TEMP/crunchy7.json" --send --mainnet --once
+          rm -f "$RUNNER_TEMP/crunchy7.json"

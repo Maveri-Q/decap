@@ -1,0 +1,22 @@
+{
+  "name": "decap-solver",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DECAP reference solver bot: reads a bounty, cracks the chip with SAT, commits and reveals.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "bot": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "logic-solver": "^2.0.1",
+    "viem": "^2.58.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

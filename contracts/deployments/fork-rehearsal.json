@@ -1,0 +1,71 @@
+{
+  "arena": "0x1bA15Ddf9615f575eF3CbE8a9FC76372635bd6e2",
+  "bounties": {
+    "antisat": 5,
+    "crackme12": 1,
+    "crackme32": 2,
+    "crunchy7": 6,
+    "locked16": 3,
+    "sarlock": 4
+  },
+  "chainId": 196,
+  "chips": {
+    "antisat": {
+      "answerBits": 48,
+      "circuitId": 6,
+      "gates": 498,
+      "name": "antisat",
+      "seedCommitment": "0x18833b44ef09f7254bb3469e83bf1b1f197bc07e43f2cf15905cb17ddcdc0f9b"
+    },
+    "crackme12": {
+      "answerBits": 12,
+      "circuitId": 2,
+      "gates": 219,
+      "name": "crackme12",
+      "seedCommitment": "0x185f7435aa4b63146a62b647eb6272791b3eeac57f47b23940e5a77880077ea1"
+    },
+    "crackme32": {
+      "answerBits": 32,
+      "circuitId": 3,
+      "gates": 588,
+      "name": "crackme32",
+      "seedCommitment": "0x417388f00370a71ca64132541198707a4ec942efac11f6d3d9660d4f5333411d"
+    },
+    "crunchy7": {
+      "answerBits": 64,
+      "circuitId": 7,
+      "gates": 4574,
+      "name": "crunchy7",
+      "seedCommitment": "0x19ae800788db34e28a4e6376d0f880b5a602d35bcb0871345b1441daae815033"
+    },
+    "locked16": {
+      "answerBits": 16,
+      "circuitId": 4,
+      "gates": 275,
+      "name": "locked16",
+      "seedCommitment": "0xe46b5759ee70555c58f835bdf5407d32eb3c67dc26b130366f968bc523c38821"
+    },
+    "oracle": {
+      "answerBits": 0,
+      "circuitId": 1,
+      "gates": 196,
+      "name": "oracle",
+      "seedCommitment": "0x89cbf5af14e0328a3cd3a734f92c3832d729d431da79b7873a62cbeebd37beb6"
+    },
+    "sarlock": {
+      "answerBits": 32,
+      "circuitId": 5,
+      "gates": 493,
+      "name": "sarlock",
+      "seedCommitment": "0x8860470bf1a1b39655488e4d4d7936f9e6fa3f283d04bf5653295f342dd636f4"
+    }
+  },
+  "deadline": 1797714847,
+  "deployer": "0xE914Ca687f22C2f62C9a3eef638E469eED446d1C",
+  "factory": "0x1f09DAeFA827f02CBb40967cc91b259763760761",
+  "feeBps": 500,
+  "hintInterval": 14400,
+  "prizeWei": 20000000000000000,
+  "processor": "0xc29D42b1Fc443491AB4f8C7006C8552aC767B2a8",
+  "transistors": "0x73738bD1936e2f5B4763B3Bca53A0944e1716952"
+}

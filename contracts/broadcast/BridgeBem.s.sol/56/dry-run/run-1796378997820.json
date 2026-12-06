@@ -1,0 +1,59 @@
+{
+  "transactions": [
+    {
+      "hash": null,
+      "transactionType": "CALL",
+      "contractName": null,
+      "contractAddress": "0x5ce033b2bfca3af30b3e8c8457deaf776a8b695a",
+      "function": "approve(address,uint256)",
+      "functionAbi": "function approve(address spender, uint256 amount) returns (bool)",
+      "arguments": [
+        "0xa84B8D3893De6e9922f2B29bE1e1b115845F5E72",
+        "30000000"
+      ],
+      "transaction": {
+        "from": "0x000000000000000000000000000000000000dead",
+        "to": "0x5ce033b2bfca3af30b3e8c8457deaf776a8b695a",
+        "gas": "0x1069d",
+        "value": "0x0",
+        "input": "0x095ea7b3000000000000000000000000a84b8d3893de6e9922f2b29be1e1b115845f5e720000000000000000000000000000000000000000000000000000000001c9c380",
+        "nonce": "0x0",
+        "chainId": "0x38"
+      },
+      "additionalContracts": [],
+      "isFixedGasLimit": false
+    },
+    {
+      "hash": null,
+      "transactionType": "CALL",
+      "contractName": null,
+      "contractAddress": "0xa84b8d3893de6e9922f2b29be1e1b115845f5e72",
+      "function": "send((uint32,bytes32,uint256,uint256,bytes,bytes,bytes),(uint256,uint256),address)",
+      "functionAbi": "function send(tuple(uint32 dstEid, bytes32 to, uint256 amountLD, uint256 minAmountLD, bytes extraOptions, bytes composeMsg, bytes oftCmd) p, tuple(uint256 nativeFee, uint256 lzTokenFee) fee, address refundAddress) payable returns (tuple(bytes32 guid, uint64 nonce, tuple(uint256 nativeFee, uint256 lzTokenFee) fee) msgReceipt, tuple(uint256 amountSentLD, uint256 amountReceivedLD) oftReceipt)",
+      "arguments": [
+        "(30274, 0x000000000000000000000000000000000000000000000000000000000000dead, 30000000, 29850000, 0x, 0x, 0x)",
+        "(2528727358047858, 0)",
+        "0x000000000000000000000000000000000000dEaD"
+      ],
+      "transaction": {
+        "from": "0x000000000000000000000000000000000000dead",
+        "to": "0xa84b8d3893de6e9922f2b29be1e1b115845f5e72",
+        "gas": "0x7dca2",
+        "value": "0x8fbdd37e90672",
+        "input": "0xc7c7f5b300000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000008fbdd37e906720000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dead0000000000000000000000000000000000000000000000000000000000007642000000000000000000000000000000000000000000000000000000000000dead0000000000000000000000000000000000000000000000000000000001c9c3800000000000000000000000000000000000000000000000000000000001c7799000000000000000000000000000000000000000000000000000000000000000e000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "nonce": "0x1",
+        "chainId": "0x38"
+      },
+      "additionalContracts": [],
+      "isFixedGasLimit": false
+    }
+  ],
+  "receipts": [],
+  "libraries": [],
+  "pending": [],
+  "returns": {},
+  "timestamp": 1796378997849,
+  "chain": 56,
+  "commit": null,
+  "recovery_generation": "0x5a7484da747b40ad4309a11d01b42d178abf916f0d6b99993150868697450428"
+}

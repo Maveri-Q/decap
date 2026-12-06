@@ -1,0 +1,10 @@
+export * from './netlist.js';
+export * from './builder.js';
+export * from './chip.js';
+export * from './keccak.js';
+export * from './rng.js';
+export * from './chain.js';
+export { generateCrackme, type CrackmeParams } from './gen/crackme.js';
+export { generateLocked, generateOracle, lockNetlist, keyRestoresOracle, alu8Model, ALU8_DATA_BITS, type LockedParams } from './gen/locked.js';
+export { generateCrunchy, speckEncrypt, speckRoundKeys, type CrunchyParams } from './gen/speck.js';
+export { generateSarlock, generateAntiSat, observability, type SarlockParams, type AntiSatParams } from './gen/testbed.js';
