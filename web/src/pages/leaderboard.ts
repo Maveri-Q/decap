@@ -38,7 +38,7 @@ export async function leaderboardPage(root: HTMLElement): Promise<void> {
   const defenders = await Promise.all(sponsors.map(async (a) => ({ who: a, ...(await defenderStats(a)) })));
   // Agent wins where the LLM failed and fixed code finished: the run logs say so.
   const runs = await loadRuns();
-  const fixedFinish = new Set(runs.filter((r) => r.log.bot === 'decap-agent' && r.log.fallback).map((r) => r.log.bountyId));
+  const fixedFinish = new Set(runs.filter((r) => r.log.bot === 'decap-agent' && r.log.fallback && (r.log.outcome === 'cracked' || r.log.outcome === 'pending')).map((r) => r.log.bountyId));
   const records = new Map((await Promise.all(bounties.filter((b) => b.status === Status.CRACKED).map(async (b) => [b.id, await getRecord(b.id)] as const))));
   wait.remove();
 
@@ -47,6 +47,10 @@ export async function leaderboardPage(root: HTMLElement): Promise<void> {
   root.append(
     h('h2', {}, 'Humans vs AI, by season'),
     h('p', { class: 'muted' }, 'Cracks, by who won. "LLM agent": our bot where an LLM picks the bounty and drives the tools. "SAT baseline": the same solver run by fixed rules. In both, the SAT solver does the cracking.'),
+    (() => {
+      const n = won.filter((b) => b.winnerLabel === 0 && kindOf(b.winner)).length;
+      return n ? h('p', { class: 'note' }, `${n} of our bot wins ${n === 1 ? 'shows' : 'show'} as Human on chain: the bot wallet had not declared itself as AI yet. We count ${n === 1 ? 'it' : 'them'} as AI here.`) : '';
+    })(),
     h(
       'div',
       { class: 'table-wrap' },
@@ -65,20 +69,21 @@ export async function leaderboardPage(root: HTMLElement): Promise<void> {
               {},
               h('td', {}, String(s)),
               h('td', {}, String(in_.length)),
-              h('td', {}, String(w.filter((b) => b.winnerLabel === 0).length)),
+              h('td', {}, String(w.filter((b) => b.winnerLabel === 0 && !kindOf(b.winner)).length)),
               h('td', {}, (() => {
-                const a = w.filter((b) => b.winnerLabel > 0 && kindOf(b.winner) === 'llm-agent');
+                const a = w.filter((b) => kindOf(b.winner) === 'llm-agent');
                 const fb = a.filter((b) => fixedFinish.has(b.id.toString())).length;
                 return fb ? `${a.length} (${fb} finished by fixed code)` : String(a.length);
               })()),
-              h('td', {}, String(w.filter((b) => b.winnerLabel > 0 && kindOf(b.winner) === 'sat-baseline').length)),
+              h('td', {}, String(w.filter((b) => kindOf(b.winner) === 'sat-baseline').length)),
               h('td', {}, String(w.filter((b) => b.winnerLabel > 0 && !kindOf(b.winner)).length)),
               h('td', {}, String(in_.filter((b) => b.status === Status.SURVIVED).length)),
               h('td', {}, (() => {
                 const done = in_.map((b) => records.get(b.id)).filter((r) => r !== undefined);
                 if (!done.length) return '–';
                 const best = done.reduce((x, y) => (y.blocksToSolve < x.blocksToSolve ? y : x));
-                return `${best.blocksToSolve} blocks (${LABELS[best.winnerLabel]})`;
+                const bot = config().bots[best.winner.toLowerCase()];
+                return `${best.blocksToSolve} blocks (${bot ? bot.name : LABELS[best.winnerLabel]})`;
               })()),
             );
           }),
