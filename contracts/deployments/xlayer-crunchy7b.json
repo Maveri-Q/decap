@@ -1,0 +1,10 @@
+{
+  "arena": "0x1bA15Ddf9615f575eF3CbE8a9FC76372635bd6e2",
+  "bountyId": 7,
+  "chip": "crunchy7b",
+  "circuitId": 8,
+  "deadline": 1797794262,
+  "gates": 4586,
+  "hintInterval": 1800,
+  "prizeWei": 20000000000000000
+}
