@@ -3,8 +3,9 @@
  *
  * Settings (solver/.env):
  *   LLM_PROVIDER  gemini (default). Add a new adapter below to support another provider.
- *   LLM_MODEL     default gemini-3.8-flash (free tier, as of 2026-12-04)
+ *   LLM_MODEL     default gemini-3-flash-preview (free tier; on 2026-12-06 gemini-3.8-flash and 3.6-flash were overloaded)
  *   LLM_API_KEY   the provider's key. GEMINI_API_KEY still works for Gemini.
+ *   LLM_MIN_GAP_MS  space calls at least this far apart (free plans allow a few calls a minute)
  *
  * The LLM never sees keys, salts or answers. It sees bounty facts and tool results only.
  */
@@ -42,7 +43,7 @@ export interface LlmProvider {
   complete(prompt: string): Promise<string>;
 }
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3-flash-preview';
 
 /** Reads the provider from the environment. Null if no key is set. */
 export function providerFromEnv(env: NodeJS.ProcessEnv = process.env): LlmProvider | null {
@@ -73,10 +74,17 @@ export class GeminiProvider implements LlmProvider {
     private readonly timeoutMs = 120_000,
   ) {}
 
+  /** Free plans allow only a few calls a minute, so calls are spaced out (LLM_MIN_GAP_MS). */
+  private lastCall = 0;
+  minGapMs = Number(process.env.LLM_MIN_GAP_MS ?? 0);
+
   async call(body: unknown): Promise<GeminiContent> {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`;
     let last = '';
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const gap = this.lastCall + this.minGapMs - Date.now();
+      if (gap > 0) await new Promise((r) => setTimeout(r, gap));
+      this.lastCall = Date.now();
       let res: Response;
       try {
         res = await this.fetchFn(url, {
@@ -94,7 +102,10 @@ export class GeminiProvider implements LlmProvider {
       }
       if (res.status === 429 || res.status >= 500) {
         last = `HTTP ${res.status}`;
-        await new Promise((r) => setTimeout(r, 2000 * 2 ** attempt));
+        // Wait as long as the server asks (Gemini puts "retryDelay": "23s" in the body), at most 90 s.
+        const asked = res.status === 429 ? Number(/"retryDelay":\s*"(\d+(?:\.\d+)?)s"/.exec(await res.text().catch(() => ''))?.[1] ?? NaN) : NaN;
+        const waitMs = Number.isFinite(asked) ? Math.min(90_000, asked * 1000 + 1000) : Math.min(60_000, 2000 * 2 ** attempt);
+        await new Promise((r) => setTimeout(r, waitMs));
         continue;
       }
       if (!res.ok) throw new Error(`Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
@@ -103,7 +114,7 @@ export class GeminiProvider implements LlmProvider {
       if (!content?.parts) throw new Error('Gemini returned no content');
       return { role: 'model', parts: content.parts };
     }
-    throw new Error(`Gemini unavailable (${last}) after 4 tries`);
+    throw new Error(`Gemini unavailable (${last}) after 6 tries`);
   }
 
   chat(system: string, tools: ToolDecl[]): LlmChat {
