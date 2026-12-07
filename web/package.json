@@ -6,7 +6,8 @@
   "description": "DECAP web app: arena, chip pages, attack lab, leaderboard, testbed.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "snapshot": "tsx scripts/snapshot.ts",
+    "build": "tsx scripts/snapshot.ts && tsc --noEmit && vite build",
     "preview": "vite preview",
     "devchain": "tsx scripts/devchain.ts"
   },

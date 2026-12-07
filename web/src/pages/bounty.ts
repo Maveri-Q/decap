@@ -8,7 +8,10 @@ import { chipInfo, config, winnerTag } from '../config';
 import { compile, intToBits, packBits, bytesToHex } from '../../../chips/src/netlist';
 import { loadFlat } from '../netlists';
 import { connect, currentAccount, onAccountChange, send } from '../wallet';
-import { addr, h, hexToBits, loading, money, pill, timeLeft, when, tx, errorBox } from '../ui';
+import { addr, callout, h, hexToBits, icon, loading, money, pill, timeLeft, when, tx, errorBox } from '../ui';
+
+/** A card title with a small icon tile. */
+const cardHead = (tag: 'h2' | 'h3', ico: string, title: string, tone = '') => h(tag, { class: 'withicon' }, h('span', { class: `tile ${tone}` }, icon(ico, 16)), title);
 import { chipName, schemeOf } from './arena';
 import type { SolveReply, SolveRequest } from '../solver.worker';
 
@@ -16,7 +19,7 @@ const toHex = (bits: number[]) => bytesToHex(packBits(bits)) as Hex;
 
 export async function bountyPage(root: HTMLElement, idStr: string): Promise<void> {
   const id = BigInt(idStr);
-  const wait = loading();
+  const wait = loading(undefined, 'cards');
   root.append(wait);
   const b = await getBounty(id);
   wait.remove();
@@ -29,18 +32,25 @@ export async function bountyPage(root: HTMLElement, idStr: string): Promise<void
 
   root.append(
     h('p', {}, h('a', { href: '#/' }, '← Arena')),
-    h('h1', {}, `Bounty #${id}: ${chipName(b)} `, pill(b)),
-    h('p', { class: 'lede' }, schemeOf(b), '. ', modeText(b)),
+    h(
+      'header',
+      { class: 'pagehead' },
+      h('span', { class: 'tile big' }, icon('chip', 28)),
+      h('div', {}, h('h1', {}, `${chipName(b)} `, pill(b)), h('p', { class: 'lede' }, `Bounty #${id}. `, schemeOf(b), '. ', modeText(b))),
+    ),
   );
   if (testbed) {
     root.append(
       h(
         'div',
-        { class: 'note' },
+        { class: 'callout glass' },
+        h('span', { class: 'tile peach' }, icon('flask', 18)),
+        h('div', {},
         h('b', {}, 'Testbed chip. '),
         'This is a published locking scheme. It holds against the exact SAT attack, but each wrong key breaks only a few inputs. The arena checks keys on random inputs, so an almost-right key wins here. ',
         h('a', { href: '#/testbed' }, 'Read the testbed results'),
         '.',
+        ),
       ),
     );
   }
@@ -68,7 +78,7 @@ function factsCard(b: Bounty): HTMLElement {
   return h(
     'div',
     { class: 'card' },
-    h('h3', {}, 'Facts'),
+    cardHead('h3', 'info', 'Facts'),
     h(
       'dl',
       { class: 'facts' },
@@ -89,21 +99,22 @@ function factsCard(b: Bounty): HTMLElement {
 }
 
 async function hintsCard(b: Bounty): Promise<HTMLElement> {
-  const card = h('div', { class: 'card' }, h('h3', {}, 'Hints'));
+  const card = h('div', { class: 'card' }, cardHead('h3', 'clock', 'Hints', 'peach'));
   if (b.hintCount === 0) {
     card.append(h('p', { class: 'muted' }, 'This bounty gives no hints.'));
     return card;
   }
-  const bits = h('div', { class: 'bits' });
+  const bits = h('div', { class: 'bitgrid', role: 'img', 'aria-label': `${b.hintsRevealed} of ${b.answerBits} answer bits made public` });
   for (let i = 0; i < b.answerBits; i++) {
     const known = i < b.hintsRevealed;
-    bits.append(h('span', { class: known ? 'k' : 'u' }, known ? String(Number((b.revealedBits >> BigInt(i)) & 1n)) : '?'));
+    const v = Number((b.revealedBits >> BigInt(i)) & 1n);
+    bits.append(h('i', { class: known ? (v ? 'one' : 'zero') : '', title: known ? `Bit ${i + 1}: ${v}` : `Bit ${i + 1}: hidden` }, known ? String(v) : ''));
   }
   const next = Number(b.start) + (b.hintsRevealed + 1) * b.hintInterval;
   const stopped = b.status === Status.OPEN && (await hintsStopped(b.id));
   card.append(
     h('p', {}, `The defender gives away one answer bit every ${b.hintInterval % 60 ? `${b.hintInterval} seconds` : `${b.hintInterval / 60} minutes`}, so the chip gets weaker over time. ${b.hintsRevealed} of ${b.hintCount} given so far.`),
-    h('p', { class: 'muted' }, 'Answer bits, first bit on the left:'),
+    h('p', { class: 'muted' }, 'Answer bits, first bit top left. Lit squares are public.'),
     bits,
     b.hintsLate || stopped
       ? h('p', { class: 'error' }, 'The defender missed a hint. Hints have stopped and the record will say so.')
@@ -115,7 +126,7 @@ async function hintsCard(b: Bounty): Promise<HTMLElement> {
 }
 
 async function recordCard(b: Bounty): Promise<HTMLElement> {
-  const card = h('div', { class: 'card' }, h('h2', {}, 'Result'));
+  const card = h('div', { class: 'card' }, cardHead('h2', 'trophy', 'Result'));
   if (b.status === Status.PENDING) {
     const now = await blockNumber();
     card.append(
@@ -188,8 +199,8 @@ function shortErr(e: unknown): string {
 // ---------- Chip structure: gate count, depth, and gates per level ----------
 
 function structureCard(b: Bounty): HTMLElement {
-  const card = h('div', { class: 'card' }, h('h2', {}, 'Inside the chip'));
-  const body = h('div', {}, loading('Downloading the chip design (its gate list) from the chain…'));
+  const card = h('div', { class: 'card' }, cardHead('h2', 'chip', 'Inside the chip', 'mint'));
+  const body = h('div', {}, h('p', { class: 'muted pulse' }, 'Downloading the chip design (its gate list) from X Layer…'));
   card.append(body);
   void (async () => {
     try {
@@ -247,7 +258,7 @@ function drawLevels(c: HTMLCanvasElement, perLevel: number[]): void {
 // ---------- Try it: call the chip on-chain (free, read-only) ----------
 
 function tryItCard(b: Bounty): HTMLElement {
-  const card = h('div', { class: 'card' }, h('h2', {}, 'Try it'), h('p', { class: 'muted' }, `This runs the real chip on ${config().network === 'xlayer' ? 'X Layer' : 'the test chain'} as a free read. No wallet needed.`));
+  const card = h('div', { class: 'card' }, cardHead('h2', 'bolt', 'Try it', 'peach'), h('p', { class: 'muted' }, `This runs the real chip on ${config().network === 'xlayer' ? 'X Layer' : 'the test chain'} as a free read. No wallet needed.`));
   const out = h('div', { class: 'out' }, 'Result shows here.');
   if (b.mode === Mode.OUTPUT_ONE) {
     const inp = h('input', { class: 'wide', placeholder: `Input as hex, ${Math.ceil(b.answerBits / 8)} bytes, e.g. 0x00…` });
@@ -319,7 +330,7 @@ const loadSaved = (b: Bounty, who: Address): Saved | null => {
 const save = (b: Bounty, who: Address, s: Saved) => localStorage.setItem(storeKey(b, who), JSON.stringify(s));
 
 function attackLab(b: Bounty): HTMLElement {
-  const card = h('div', { class: 'card' }, h('h2', {}, 'Attack lab'));
+  const card = h('div', { class: 'card' }, cardHead('h2', 'search', 'Attack lab'));
   const open = b.status === Status.OPEN && Number(b.deadline) > Date.now() / 1000;
 
   // 1. Solver
@@ -383,8 +394,8 @@ function attackLab(b: Bounty): HTMLElement {
   });
 
   card.append(
-    h('h3', {}, '1. Find the answer'),
-    h('p', { class: 'muted' }, 'This is the same solver our bot uses, running on your computer. The chip is downloaded from the chain. Nothing is sent anywhere. You can also type your own answer.'),
+    cardHead('h3', 'key', 'Step 1. Find the answer', 'mint'),
+    callout('bot', 'This is the same solver our bot uses, running on your computer. The chip is downloaded from X Layer. Nothing is sent anywhere. You can also type your own answer.'),
     b.mode === Mode.MATCH_ORACLE ? h('label', { class: 'row' }, approx, 'Approximate mode (AppSAT-style). Much faster on SARLock and Anti-SAT, but the key may be wrong on a few inputs.') : "",
     h('div', { class: 'row' }, runBtn, stopBtn),
     solveOut,
@@ -471,7 +482,7 @@ function attackLab(b: Bounty): HTMLElement {
   withdrawBtn.addEventListener('click', () => guarded(status, () => send(config().arena, ARENA_ABI, 'withdraw', [])).then(refresh));
 
   card.append(
-    h('h3', {}, '2. Claim it on-chain'),
+    cardHead('h3', 'seal', 'Step 2. Claim it on chain', 'peach'),
     h(
       'p',
       { class: 'muted' },
@@ -546,7 +557,7 @@ function agentDecisions(log: RunLogLite): HTMLElement {
       d.tool ? h('span', { class: 'mono' }, `${d.tool}(${d.args && Object.keys(d.args as object).length ? JSON.stringify(d.args) : ''}) → ${JSON.stringify(d.result ?? null).slice(0, 160)}`) : '',
     ),
   );
-  const note = log.fallback ? h('p', { class: 'note' }, `LLM agent run, finished by fixed code: ${log.fallback}.`) : '';
+  const note = log.fallback ? callout('info', `LLM agent run, finished by fixed code: ${log.fallback}.`) : '';
   if (!items.length) return h('div', {}, note);
   return h(
     'div',
@@ -557,7 +568,7 @@ function agentDecisions(log: RunLogLite): HTMLElement {
 }
 
 async function runLogs(b: Bounty): Promise<HTMLElement> {
-  const card = h('div', { class: 'card' }, h('h2', {}, 'Bot runs on this bounty'));
+  const card = h('div', { class: 'card' }, cardHead('h2', 'bot', 'Bot runs on this bounty', 'mint'));
   const runs = (await loadRuns()).filter((r) => r.log.bountyId === b.id.toString());
   if (!runs.length) {
     card.append(h('p', { class: 'muted' }, 'No published bot runs for this bounty.'));

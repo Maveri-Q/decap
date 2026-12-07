@@ -118,16 +118,36 @@ export const commitOf = async (id: bigint, who: Address) => {
 };
 
 /** All bounties, newest first. Each fresh read is also saved, so the next visit can show it at once. */
-export async function allBounties(): Promise<Bounty[]> {
+export async function allBounties(known = 0): Promise<Bounty[]> {
+  // Ask for the count and the bounties we expect in the same trip (one multicall), then fetch any extra.
+  const guess = Math.max(known, cachedBounties()?.list.length ?? 0) + 2;
+  const early = Array.from({ length: guess }, (_, i) => getBounty(BigInt(i + 1)).catch(() => null));
   const n = Number(await bountyCount());
-  const ids = Array.from({ length: n }, (_, i) => BigInt(n - i));
-  const list = await Promise.all(ids.map(getBounty));
+  const got = (await Promise.all(early)).slice(0, n);
+  const rest = await Promise.all(Array.from({ length: Math.max(0, n - got.length) }, (_, i) => getBounty(BigInt(got.length + i + 1))));
+  const list = [...got.map((b, i) => b ?? getBounty(BigInt(i + 1))), ...rest];
+  const all = (await Promise.all(list)).reverse();
+  return save(all);
+}
+
+function save(list: Bounty[]): Bounty[] {
   try {
     localStorage.setItem(cacheKey(), JSON.stringify({ at: Date.now(), list }, (_, v) => (typeof v === 'bigint' ? { $n: v.toString() } : v)));
   } catch {
     /* Storage full or blocked: no cache, nothing else changes. */
   }
   return list;
+}
+
+/** The reading that ships with the site (made at build time), for a first visit with no saved reading. */
+export async function snapshotBounties(): Promise<{ at: number; list: Bounty[] } | null> {
+  try {
+    const r = await fetch('./snapshot.json', { cache: 'no-store' });
+    if (!r.ok) return null;
+    return JSON.parse(await r.text(), (_, v) => (v && typeof v === 'object' && '$n' in v ? BigInt(v.$n) : v));
+  } catch {
+    return null;
+  }
 }
 
 const cacheKey = () => `decap:bounties:${config().chainId}:${config().arena.toLowerCase()}`;

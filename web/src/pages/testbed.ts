@@ -7,16 +7,18 @@ const botOrLabel = (winner: string, label: number) => {
   return bot ? (bot.kind === 'llm-agent' ? 'Our LLM agent (AI)' : 'Our SAT bot (AI)') : (LABELS[label] ?? '');
 };
 import { config } from '../config';
-import { h, loading, pill, tx } from '../ui';
+import { callout, h, loading, pageHead, pill, sectionHead, tx } from '../ui';
 import { loadRuns } from './bounty';
 
 export async function testbedPage(root: HTMLElement): Promise<void> {
   root.append(
-    h('h1', {}, 'Testbed: published locking schemes, attacked for real'),
+    pageHead('flask', 'Testbed', 'Three locking schemes from research papers, put on the same small chip (an 8-bit ALU) and attacked by the same bot.', 'peach'),
     h(
-      'p',
-      { class: 'lede' },
-      'Three locking schemes from research papers, on the same 8-bit ALU, attacked by the same bot. RLL falls to the plain SAT attack. SARLock and Anti-SAT hold against it, as their papers say. But each wrong key breaks only a few inputs, and this arena checks keys on random inputs. So an approximate attack wins.',
+      'div',
+      { class: 'duo' },
+      callout('key', h('p', {}, h('b', {}, 'RLL falls fast. '), 'The plain SAT attack finds its key in under a second.')),
+      callout('shield', h('p', {}, h('b', {}, 'SARLock and Anti-SAT hold, '), 'as their papers say. The exact attack is still running after 10 minutes.')),
+      callout('bolt', h('p', {}, h('b', {}, 'But an almost-right key wins. '), 'Each wrong key breaks only a few inputs, and the arena checks random inputs. So a fast, approximate attack cracks both.')),
     ),
   );
   const ids = Object.keys(config().testbed);
@@ -67,7 +69,7 @@ export async function testbedPage(root: HTMLElement): Promise<void> {
         ),
       ),
     ),
-    h('h2', {}, 'Measured on a laptop'),
+    sectionHead('clock', 'Measured on a laptop', 'mint'),
     h(
       'div',
       { class: 'table-wrap' },
@@ -85,9 +87,9 @@ export async function testbedPage(root: HTMLElement): Promise<void> {
       ),
     ),
     h(
-      'p',
-      { class: 'muted' },
-      'A DIP is one step of the SAT attack: an input that tells two remaining keys apart. Full method, sources and the differences from each paper are in docs/TESTBED.md in the repo. You can run the same attacks on each chip page, in your browser.',
+      'div',
+      {},
+      callout('info', 'A DIP is one step of the SAT attack: an input that tells two remaining keys apart. Full method, sources and the differences from each paper are in docs/TESTBED.md in the repo. You can run the same attacks on each chip page, in your browser.'),
     ),
   );
 }

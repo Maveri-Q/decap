@@ -1,6 +1,6 @@
-import { allBounties, cachedBounties, bountiesKey, Mode, Status, type Bounty, LABELS } from '../chain';
+import { allBounties, cachedBounties, snapshotBounties, bountiesKey, Mode, Status, type Bounty, LABELS } from '../chain';
 import { chipInfo, config, winnerTag, wonByAi } from '../config';
-import { h, loading, money, pill, timeLeft, addr, when } from '../ui';
+import { h, loading, money, pill, timeLeft, addr, when, callout, sectionHead } from '../ui';
 import { mountChip } from '../chip3d';
 
 export function chipName(b: Bounty): string {
@@ -27,13 +27,14 @@ function clock(s: number): string {
 }
 
 /** Hero: the open chip that is losing bits right now, as a slowly turning 3D chip. */
-function hero(bounties: Bounty[]): HTMLElement {
+function hero(bounties: Bounty[], tag: HTMLElement): HTMLElement {
   const now = Date.now() / 1000;
   const live = bounties.filter((b) => b.status === Status.OPEN && Number(b.deadline) > now);
   const f = live.find((b) => nextHintIn(b) !== null) ?? live[0];
   const words = h(
     'div',
     {},
+    tag,
     h('h1', {}, 'A locked chip. A hidden answer. Find it first.'),
     h(
       'p',
@@ -74,30 +75,48 @@ function hero(bounties: Bounty[]): HTMLElement {
   return h('section', { class: 'hero' }, words, stage);
 }
 
-export async function arenaPage(root: HTMLElement): Promise<void> {
-  // Show the last reading at once, then swap in the fresh one if anything changed.
-  const hash = location.hash;
-  const cached = cachedBounties();
-  const wait = loading();
-  if (cached) draw(root, cached.list);
-  else root.append(wait);
-  let fresh: Bounty[];
-  try {
-    fresh = await allBounties();
-  } catch (e) {
-    if (!cached || location.hash !== hash) throw e;
-    const mins = Math.max(1, Math.round((Date.now() - cached.at) / 60000));
-    root.prepend(h('p', { class: 'note' }, `Could not reach X Layer just now. This is the reading from ${mins} min ago. Reload to try again.`));
-    return;
-  }
-  if (location.hash !== hash && !(hash === '' && location.hash === '#/')) return;
-  if (cached && bountiesKey(cached.list) === bountiesKey(fresh)) return;
-  root.replaceChildren();
-  draw(root, fresh);
+const ago = (at: number) => {
+  const m = Math.round((Date.now() - at) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+};
+
+/** The small tag above the headline: says whether the numbers are live or an earlier reading. */
+function liveTag(state: 'busy' | 'live' | 'stale', at = Date.now()): HTMLElement {
+  const text = state === 'live' ? 'Live from X Layer' : state === 'busy' ? `Reading from ${ago(at)}. Updating from X Layer…` : `Could not reach X Layer. This reading is from ${ago(at)}. Reload to try again.`;
+  return h('span', { class: `livetag glass ${state}`, role: 'status' }, h('i', {}), text);
 }
 
-function draw(root: HTMLElement, bounties: Bounty[]): void {
-  root.append(hero(bounties));
+export async function arenaPage(root: HTMLElement): Promise<void> {
+  // Show the last reading (saved in this browser, or shipped with the site) at once,
+  // then swap in the fresh one if anything changed.
+  const hash = location.hash;
+  const here = () => location.hash === hash || (hash === '' && location.hash === '#/');
+  const wait = loading(undefined, 'hero');
+  root.append(wait);
+  const cached = cachedBounties() ?? (await snapshotBounties());
+  if (cached && here()) {
+    wait.remove();
+    draw(root, cached.list, liveTag('busy', cached.at));
+  }
+  let fresh: Bounty[];
+  try {
+    fresh = await allBounties(cached?.list.length ?? 0);
+  } catch (e) {
+    if (!cached || !here()) throw e;
+    root.querySelector('.livetag')?.replaceWith(liveTag('stale', cached.at));
+    return;
+  }
+  if (!here()) return;
+  if (cached && bountiesKey(cached.list) === bountiesKey(fresh)) {
+    root.querySelector('.livetag')?.replaceWith(liveTag('live'));
+    return;
+  }
+  root.replaceChildren();
+  draw(root, fresh, liveTag('live'));
+}
+
+function draw(root: HTMLElement, bounties: Bounty[], tag: HTMLElement): void {
+  root.append(hero(bounties, tag));
 
   const now = Date.now() / 1000;
   const open = bounties.filter((b) => b.status === Status.OPEN && Number(b.deadline) > now);
@@ -126,9 +145,8 @@ function draw(root: HTMLElement, bounties: Bounty[]): void {
   );
   if (cracked.length && cracked.length === aiWins)
     root.append(
-      h(
-        'p',
-        { class: 'muted' },
+      callout(
+        'bot',
         `No person has cracked a chip yet. ${aiWins === 1 ? 'The one crack so far was' : aiWins === 2 ? 'Both cracks so far were' : `All ${aiWins} cracks so far were`} made by our own AI bots, to prove the arena works end to end. The open chips are waiting for the first human winner.`,
       ),
     );
@@ -171,6 +189,6 @@ function draw(root: HTMLElement, bounties: Bounty[]): void {
     );
 
   const rest = bounties.filter((b) => !open.includes(b));
-  if (open.length) root.append(h('h2', {}, 'Open bounties'), table(open));
-  if (rest.length) root.append(h('h2', {}, 'Finished and closing'), table(rest));
+  if (open.length) root.append(sectionHead('chip', 'Open bounties'), table(open));
+  if (rest.length) root.append(sectionHead('trophy', 'Finished and closing', 'mint'), table(rest));
 }

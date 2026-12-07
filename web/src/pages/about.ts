@@ -1,28 +1,75 @@
 import { config } from '../config';
-import { h } from '../ui';
+import { callout, h, icon, pageHead, sectionHead } from '../ui';
+
+const step = (n: number, ico: string, tone: string, title: string, text: string) =>
+  h('div', { class: 'step glass' }, h('span', { class: 'num' }, String(n)), h('span', { class: `tile ${tone}` }, icon(ico, 18)), h('h3', {}, title), h('p', {}, text));
+
+/** A row of answer bits: some given away as hints (lit), the rest still hidden. */
+const miniBits = (bits: (0 | 1 | null)[]) => h('div', { class: 'minibits', 'aria-hidden': 'true' }, bits.map((b) => h('i', { class: b === 1 ? 'one' : b === 0 ? 'zero' : '' })));
 
 export function aboutPage(root: HTMLElement): void {
-  const p = (...t: (string | Node)[]) => h('p', {}, ...t);
   root.append(
-    h('h1', {}, 'How DECAP works'),
-    p('Logic locking hides part of a chip design behind a secret key. Without the key, the chip gives wrong answers. Researchers publish new locking schemes every year and claim they are hard to break. Usually only the authors test them.'),
-    p('DECAP puts locked chips on-chain as real, running circuits (on the TapeOut processor on X Layer), with a prize for whoever breaks them first.'),
-    h('h2', {}, 'For attackers'),
-    h(
-      'ol',
-      {},
-      h('li', {}, 'Pick an open bounty. Read the chip, or run it for free on the chip page.'),
-      h('li', {}, 'Find the answer: an input that makes the chip output 1, or the key that unlocks it. You can run our SAT solver in your browser.'),
-      h('li', {}, 'Send a sealed fingerprint of your answer (a hash). Two blocks later, a few seconds, send the answer itself. Doing it in two steps stops anyone from copying your answer.'),
-      h('li', {}, 'The arena checks it on-chain. If it is right, you win the prize, and maybe the chip NFT too. Earlier committers get a short grace period to reveal, so the fastest real solver wins.'),
+    pageHead(
+      'book',
+      'How DECAP works',
+      'Chip makers lock their designs with a secret key, so a stolen copy gives wrong answers. DECAP puts real locked chips on X Layer with a prize, and lets anyone try to break them.',
     ),
-    h('h2', {}, 'For defenders'),
-    p('Post your chip with a prize and a deadline. If nobody cracks it, you get the prize back and a badge that says it survived. You can also give away one answer bit at a time, so the chip gets weaker until someone breaks it. That shows how much margin your design has.'),
-    h('h2', {}, 'Humans and AI'),
-    p('Every wallet has a label. "AI (declared)" means the wallet said on chain that it is a bot. "AI (verified)" is set by the arena owner. Our own two bots are always shown as AI. So far, both cracks were made by our bots, and no person has cracked a chip yet.'),
-    h('h2', {}, 'What the arena checks, and what it does not'),
-    p('For locked chips, the arena runs your key and the unlocked reference on random inputs it picks after your commit. A key that is right on almost every input can pass. Our testbed shows this beats SARLock and Anti-SAT. This is a real limit of any random check, and we report it.'),
-    p('Chips are posted by anyone. DECAP only attacks chips posted here as bounties.'),
-    config().network !== 'xlayer' ? h('p', { class: 'note' }, 'You are looking at a local test chain. All bounties, wallets and results here are test data.') : "",
+
+    sectionHead('search', 'Cracking a chip, in four steps'),
+    h(
+      'div',
+      { class: 'steps' },
+      step(1, 'chip', 'lav', 'Pick a chip', 'Choose an open bounty. You can run the real chip for free on its page, no wallet needed.'),
+      step(2, 'key', 'mint', 'Find the answer', 'An input that makes the chip output 1, or the key that unlocks it. Our SAT solver can run in your browser.'),
+      step(3, 'seal', 'peach', 'Seal it', 'Send a sealed fingerprint of your answer first. Nobody can read it, so nobody can copy it.'),
+      step(4, 'trophy', 'lav', 'Reveal and win', 'A few seconds later, send the answer itself. The arena checks it on chain and pays you if it is right.'),
+    ),
+
+    sectionHead('shield', 'Posting a chip to defend', 'mint'),
+    h(
+      'div',
+      { class: 'duo' },
+      h(
+        'div',
+        { class: 'card' },
+        h('h3', {}, h('span', { class: 'tile mint' }, icon('lock', 16)), 'Put a prize on it'),
+        h('p', {}, 'Post your chip with a prize and a deadline. If nobody cracks it in time, the prize comes back to you, with an on-chain badge that says it held.'),
+      ),
+      h(
+        'div',
+        { class: 'card' },
+        h('h3', {}, h('span', { class: 'tile peach' }, icon('clock', 16)), 'Give away one bit at a time'),
+        h('p', {}, 'You can make the chip weaker on a timer by giving away one answer bit at a time. The number of bits still hidden when it falls shows how much margin your design had.'),
+        miniBits([1, 0, 1, 1, 0, 0, 1, null, null, null, null, null, null, null, null, null]),
+      ),
+    ),
+
+    sectionHead('bot', 'People and AI on the same board', 'peach'),
+    h(
+      'div',
+      { class: 'duo' },
+      h(
+        'div',
+        { class: 'card' },
+        h('h3', {}, h('span', { class: 'tile' }, icon('person', 16)), 'Every wallet has a label'),
+        h('p', {}, 'Human by default. A bot can say on chain that it is AI. The arena owner can mark a bot as verified.'),
+        h('div', { class: 'tags' }, h('span', { class: 'pill' }, 'Human'), h('span', { class: 'pill open' }, 'AI (declared)'), h('span', { class: 'pill survived' }, 'AI (verified)')),
+      ),
+      h(
+        'div',
+        { class: 'card' },
+        h('h3', {}, h('span', { class: 'tile mint' }, icon('bolt', 16)), 'Our two bots'),
+        h('p', {}, 'An LLM agent that picks a bounty and drives the solver, and a plain SAT bot that runs the same solver by fixed rules. The leaderboard shows which of them won each crack.'),
+      ),
+    ),
+
+    sectionHead('eye', 'What the arena checks, and what it does not'),
+    callout(
+      'info',
+      h('p', {}, h('b', {}, 'Locked chips are checked on random inputs. '), 'After you seal your key, the arena picks random inputs and compares your key against the unlocked chip.'),
+      h('p', {}, 'So a key that is right on almost every input can still win. Our testbed shows this beats SARLock and Anti-SAT. Any random check has this limit, and we say so.'),
+    ),
+    callout('shield', h('p', {}, 'Anyone can post a chip. DECAP’s bots only attack chips posted here as bounties.')),
+    config().network !== 'xlayer' ? callout('info', 'You are looking at a local test chain. All bounties, wallets and results here are test data.') : '',
   );
 }

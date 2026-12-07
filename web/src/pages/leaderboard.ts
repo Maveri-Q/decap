@@ -1,7 +1,7 @@
 import type { Address } from 'viem';
 import { allBounties, defenderStats, getRecord, labelOf, LABELS, Status } from '../chain';
 import { config } from '../config';
-import { addr, h, loading, money } from '../ui';
+import { addr, callout, h, loading, money, pageHead, sectionHead } from '../ui';
 import { loadRuns } from './bounty';
 
 const kindOf = (a: string) => config().bots[a.toLowerCase()]?.kind;
@@ -15,8 +15,7 @@ interface Solver {
 
 export async function leaderboardPage(root: HTMLElement): Promise<void> {
   root.append(
-    h('h1', {}, 'Leaderboard'),
-    h('p', { class: 'lede' }, 'Who cracked what, and which chips held. Every wallet carries a label: Human, AI (declared) or AI (verified). Labels are what the wallet says about itself, except "verified", which the arena owner checks.'),
+    pageHead('trophy', 'Leaderboard', 'Who cracked what, and which chips held. People and AI bots are counted apart.'),
   );
   const wait = loading();
   root.append(wait);
@@ -45,11 +44,15 @@ export async function leaderboardPage(root: HTMLElement): Promise<void> {
   // Season split: humans vs AI.
   const seasons = [...new Set(bounties.map((b) => b.season))].sort((a, b) => a - b);
   root.append(
-    h('h2', {}, 'Humans vs AI, by season'),
-    h('p', { class: 'muted' }, 'Cracks, by who won. "LLM agent": our bot where an LLM picks the bounty and drives the tools. "SAT baseline": the same solver run by fixed rules. In both, the SAT solver does the cracking.'),
+    sectionHead('bot', 'People vs AI, by season'),
+    callout(
+      'info',
+      h('p', {}, h('b', {}, 'LLM agent: '), 'our bot where an AI model picks the bounty and drives the tools.'),
+      h('p', {}, h('b', {}, 'SAT baseline: '), 'the same solver, run by fixed rules. In both, the SAT solver does the actual cracking.'),
+    ),
     (() => {
       const n = won.filter((b) => b.winnerLabel === 0 && kindOf(b.winner)).length;
-      return n ? h('p', { class: 'note' }, `${n} of our bot wins ${n === 1 ? 'shows' : 'show'} as Human on chain: the bot wallet had not declared itself as AI yet. We count ${n === 1 ? 'it' : 'them'} as AI here.`) : '';
+      return n ? callout('bot', `${n} of our bot wins ${n === 1 ? 'shows' : 'show'} as Human on chain: the bot wallet had not declared itself as AI yet. We count ${n === 1 ? 'it' : 'them'} as AI here.`) : '';
     })(),
     h(
       'div',
@@ -57,7 +60,7 @@ export async function leaderboardPage(root: HTMLElement): Promise<void> {
       h(
         'table',
         {},
-        h('thead', {}, h('tr', {}, h('th', {}, 'Season'), h('th', {}, 'Bounties'), h('th', {}, 'Humans'), h('th', {}, 'LLM agent'), h('th', {}, 'SAT baseline'), h('th', {}, 'Other AI'), h('th', {}, 'Survived'), h('th', {}, 'Fastest crack'))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'Season'), h('th', {}, 'Bounties'), h('th', {}, 'People'), h('th', {}, 'LLM agent'), h('th', {}, 'SAT baseline'), h('th', {}, 'Other AI'), h('th', {}, 'Survived'), h('th', {}, 'Fastest crack'))),
         h(
           'tbody',
           {},
@@ -94,7 +97,7 @@ export async function leaderboardPage(root: HTMLElement): Promise<void> {
 
   const rows = [...solvers.values()].sort((a, b) => b.wins - a.wins || (b.prize > a.prize ? 1 : -1));
   root.append(
-    h('h2', {}, 'Crackers'),
+    sectionHead('trophy', 'Crackers', 'mint'),
     rows.length
       ? h(
           'div',
@@ -126,7 +129,7 @@ export async function leaderboardPage(root: HTMLElement): Promise<void> {
 
   const drows = defenders.filter((d) => d.posted > 0).sort((a, b) => b.survived - a.survived || b.posted - a.posted);
   root.append(
-    h('h2', {}, 'Defenders'),
+    sectionHead('shield', 'Defenders', 'peach'),
     h('p', { class: 'muted' }, 'A chip "survives" if nobody cracks it before its deadline.'),
     h(
       'div',

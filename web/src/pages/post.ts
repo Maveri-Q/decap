@@ -2,16 +2,12 @@ import { parseEther, isAddress, type Address, type Hex } from 'viem';
 import { ARENA_ABI, PROCESSOR_ABI, circuitInfo, ownerOf } from '../chain';
 import { config } from '../config';
 import { connect, currentAccount, send } from '../wallet';
-import { h } from '../ui';
+import { callout, h, pageHead } from '../ui';
 
 export function postPage(root: HTMLElement): void {
   root.append(
-    h('h1', {}, 'Post a chip'),
-    h(
-      'p',
-      { class: 'lede' },
-      'Put a prize on a chip you taped out on TapeOut. If nobody cracks it by the deadline, the prize comes back to you. For hint release, use the command-line tool in the repo (it keeps your hint secrets off the web).',
-    ),
+    pageHead('upload', 'Post a chip', 'Put a prize on a chip you taped out on TapeOut. If nobody cracks it by the deadline, the prize comes back to you.', 'mint'),
+    callout('clock', 'Want to give away one bit at a time? Use the command-line tool in the repo. It keeps your hint secrets off the web.'),
   );
   const field = (label: string, el: HTMLElement, help?: string) => h('label', { class: 'row' }, h('span', { style: 'min-width:190px' }, label), el, help ? h('span', { class: 'muted' }, help) : null);
   const processor = h('input', { class: 'wide', placeholder: '0x… processor contract of your chip' });
