@@ -1,6 +1,7 @@
 import { allBounties, Mode, Status, type Bounty, LABELS } from '../chain';
 import { chipInfo, config, winnerTag, wonByAi } from '../config';
 import { h, loading, money, pill, timeLeft, addr, when } from '../ui';
+import { mountChip } from '../chip3d';
 
 export function chipName(b: Bounty): string {
   const info = chipInfo(b.processor, b.circuitId);
@@ -14,19 +15,71 @@ export function schemeOf(b: Bounty): string {
   return info?.scheme ?? (b.mode === Mode.MATCH_ORACLE ? 'Locked chip' : 'Crackme');
 }
 
-export async function arenaPage(root: HTMLElement): Promise<void> {
-  root.append(
-    h('h1', {}, 'Break the chip, win the chip'),
+/** Seconds until the bounty's next hint, or null when no more hints will come. */
+function nextHintIn(b: Bounty): number | null {
+  if (!b.hintCount || b.hintsLate || b.hintsRevealed >= b.hintCount) return null;
+  return Number(b.start) + (b.hintsRevealed + 1) * b.hintInterval - Date.now() / 1000;
+}
+
+function clock(s: number): string {
+  if (s <= 0) return 'any second';
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+}
+
+/** Hero: the open chip that is losing bits right now, as a slowly turning 3D chip. */
+function hero(bounties: Bounty[]): HTMLElement {
+  const now = Date.now() / 1000;
+  const live = bounties.filter((b) => b.status === Status.OPEN && Number(b.deadline) > now);
+  const f = live.find((b) => nextHintIn(b) !== null) ?? live[0];
+  const words = h(
+    'div',
+    {},
+    h('h1', {}, 'A locked chip. A hidden answer. Find it first.'),
     h(
       'p',
       { class: 'lede' },
-      'Each bounty is a locked chip running on-chain. Find the hidden answer, prove it on-chain, and the prize is yours. Some bounties hand over the chip itself too. Humans and AI agents compete on the same board, with labels.',
+      f
+        ? nextHintIn(f) !== null
+          ? `${chipName(f)} has ${(chipInfo(f.processor, f.circuitId)?.gates ?? 0).toLocaleString()} gates and a ${f.answerBits}-bit answer. Every ${Math.round(f.hintInterval / 60)} minutes one bit goes public, and our SAT bot tries again. Beat it and win ${money(f.prize)}.`
+          : `${chipName(f)} hides a ${f.answerBits}-bit answer. Find it, prove it on X Layer, and win ${money(f.prize)}.`
+        : 'Each chip hides an answer. Prove it on X Layer and the prize is yours.',
+    ),
+    h(
+      'div',
+      { class: 'row' },
+      f ? h('a', { class: 'btn primary', href: `#/b/${f.id}` }, 'Open the attack lab') : null,
+      h('a', { class: 'btn', href: '#/about' }, 'How it works'),
     ),
   );
+  if (!f) return h('section', { class: 'hero' }, words);
+
+  const bits = Array.from({ length: f.hintsRevealed }, (_, i) => Number((f.revealedBits >> BigInt(i)) & 1n));
+  const canvas = h('canvas', { 'aria-label': `A 3D model of ${chipName(f)}. Each square on top is one answer bit. Lit squares are the ${bits.length} bits made public so far.` });
+  const timer = h('b', {}, '');
+  const tick = () => {
+    if (!timer.isConnected && timer.textContent) return clearInterval(iv);
+    const s = nextHintIn(f);
+    timer.textContent = s === null ? timeLeft(f.deadline) : clock(s);
+  };
+  const iv = setInterval(tick, 1000);
+  tick();
+  const stage = h(
+    'div',
+    { class: 'stage' },
+    canvas,
+    h('div', { class: 'float glass f1' }, timer, nextHintIn(f) !== null ? 'until the next bit goes public' : 'to crack it'),
+    h('div', { class: 'float glass f2' }, h('b', {}, `${f.answerBits - f.hintsRevealed} of ${f.answerBits}`), 'bits still hidden'),
+  );
+  mountChip(canvas, f.answerBits, bits).catch(() => canvas.remove());
+  return h('section', { class: 'hero' }, words, stage);
+}
+
+export async function arenaPage(root: HTMLElement): Promise<void> {
   const wait = loading();
   root.append(wait);
   const bounties = await allBounties();
   wait.remove();
+  root.append(hero(bounties));
 
   const now = Date.now() / 1000;
   const open = bounties.filter((b) => b.status === Status.OPEN && Number(b.deadline) > now);
