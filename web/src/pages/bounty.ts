@@ -47,8 +47,8 @@ export async function bountyPage(root: HTMLElement, idStr: string): Promise<void
         h('span', { class: 'tile peach' }, icon('flask', 18)),
         h('div', {},
         h('b', {}, 'Testbed chip. '),
-        'This is a published locking scheme. It holds against the exact SAT attack, but each wrong key breaks only a few inputs. The arena checks keys on random inputs, so an almost-right key wins here. ',
-        h('a', { href: '#/testbed' }, 'Read the testbed results'),
+        'A scheme from a research paper. It beats the exact SAT attack, but an almost-right key still wins here. ',
+        h('a', { href: '#/testbed' }, 'See the testbed'),
         '.',
         ),
       ),
@@ -69,7 +69,7 @@ export async function bountyPage(root: HTMLElement, idStr: string): Promise<void
 function modeText(b: Bounty): string {
   return b.mode === Mode.OUTPUT_ONE
     ? `Find an input of ${b.answerBits} bits that makes the chip output 1.`
-    : `Find the ${b.answerBits}-bit key that makes the locked chip act like the unlocked one. The arena checks it on ${b.challenges} random inputs it picks after you commit.`;
+    : `Find the ${b.answerBits}-bit key that unlocks the chip. The arena tests it on ${b.challenges} random inputs.`;
 }
 
 function factsCard(b: Bounty): HTMLElement {
@@ -90,9 +90,9 @@ function factsCard(b: Bounty): HTMLElement {
       row('Answer size', `${b.answerBits} bits`),
       b.mode === Mode.MATCH_ORACLE ? row('Data inputs', `${b.dataBits} bits`) : [],
       row('Season', String(b.season)),
-      row('Commits', `${b.commits} (human ${b.labelCommits[0] ?? 0}, AI declared ${b.labelCommits[1] ?? 0}, AI verified ${b.labelCommits[2] ?? 0})`),
-      row('Wrong reveals', String(b.wrongReveals)),
-      row('Seed commitment', h('span', { class: 'mono' }, b.seedCommitment)),
+      row('Answers sent', b.commits ? `${b.commits} (${b.labelCommits[0] ?? 0} Human, ${(b.labelCommits[1] ?? 0) + (b.labelCommits[2] ?? 0)} AI)` : 'None yet'),
+      row('Wrong answers', String(b.wrongReveals)),
+      row('Build fingerprint', h('span', { class: 'mono', title: `${b.seedCommitment}. A hash the defender published of how the chip was made.` }, `${b.seedCommitment.slice(0, 10)}…${b.seedCommitment.slice(-6)}`)),
       row('Badge', h('a', { href: `#/badge/${b.processor}/${b.circuitId}` }, 'Chip badge')),
     ),
   );
@@ -113,7 +113,7 @@ async function hintsCard(b: Bounty): Promise<HTMLElement> {
   const next = Number(b.start) + (b.hintsRevealed + 1) * b.hintInterval;
   const stopped = b.status === Status.OPEN && (await hintsStopped(b.id));
   card.append(
-    h('p', {}, `The defender gives away one answer bit every ${b.hintInterval % 60 ? `${b.hintInterval} seconds` : `${b.hintInterval / 60} minutes`}, so the chip gets weaker over time. ${b.hintsRevealed} of ${b.hintCount} given so far.`),
+    h('p', {}, `One answer bit goes public every ${b.hintInterval % 60 ? `${b.hintInterval} seconds` : `${b.hintInterval / 60} minutes`}. ${b.hintsRevealed} of ${b.hintCount} out so far.`),
     h('p', { class: 'muted' }, 'Answer bits, first bit top left. Lit squares are public.'),
     bits,
     b.hintsLate || stopped
@@ -130,7 +130,7 @@ async function recordCard(b: Bounty): Promise<HTMLElement> {
   if (b.status === Status.PENDING) {
     const now = await blockNumber();
     card.append(
-      h('p', {}, 'Someone revealed a correct answer: ', addr(b.winner), ` (${winnerTag(b.winner, b.winnerLabel, LABELS)}). Anyone who committed earlier can still reveal until block ${b.claimEndBlock}. Now: block ${now}.`),
+      h('p', {}, 'Cracked by ', addr(b.winner), ` (${winnerTag(b.winner, b.winnerLabel, LABELS)}). Anyone who sent an answer earlier can still reveal until block ${b.claimEndBlock}. Now: block ${now}.`),
     );
     if (now > b.claimEndBlock) card.append(actionButton('Close the bounty and pay the winner', () => send(config().arena, ARENA_ABI, 'finalize', [b.id])));
     return card;
@@ -145,14 +145,14 @@ async function recordCard(b: Bounty): Promise<HTMLElement> {
         'dl',
         { class: 'facts' },
         h('dt', {}, 'Winner'),
-        h('dd', {}, addr(r.winner), ` ${winnerTag(r.winner, r.winnerLabel, LABELS)}`, bot ? h('span', {}, ' · ', h('a', { href: bot.code, target: '_blank', rel: 'noopener' }, bot.name)) : null),
+        h('dd', {}, addr(r.winner), h('div', {}, winnerTag(r.winner, r.winnerLabel, LABELS), bot ? h('span', {}, ' ', h('a', { href: bot.code, target: '_blank', rel: 'noopener' }, 'See its code')) : null)),
         declared ? [h('dt', {}, 'Agent says'), h('dd', {}, declared)] : [],
-        h('dt', {}, 'Blocks to crack'),
-        h('dd', {}, String(r.blocksToSolve)),
+        h('dt', {}, 'Time to crack'),
+        h('dd', {}, `${Number(r.blocksToSolve).toLocaleString()} blocks`),
         h('dt', {}, 'Answer'),
         h('dd', { class: 'mono' }, ans),
         h('dt', {}, 'Strength score'),
-        h('dd', {}, `${r.hiddenBits} bits (of ${r.answerBits}, still hidden when it fell)`),
+        h('dd', {}, `${r.hiddenBits} of ${r.answerBits} bits were still hidden when it fell`),
         h('dt', {}, 'Prize paid'),
         h('dd', {}, money(r.prize)),
       ),
@@ -165,7 +165,7 @@ async function recordCard(b: Bounty): Promise<HTMLElement> {
     }
   } else {
     card.append(
-      h('p', {}, `Nobody cracked it before the deadline. The prize went back to the defender. ${r.commits} commits, ${r.wrongReveals} wrong reveals.`),
+      h('p', {}, `Nobody cracked it in time, so the prize went back to the defender. ${r.commits} answers sent, ${r.wrongReveals} wrong.`),
       h('p', {}, h('b', {}, `Strength score: survived with ${r.hiddenBits} of ${r.answerBits} bits hidden.`)),
     );
     if (r.hintsStopped) card.append(h('p', { class: 'muted' }, 'Hints stopped early because the defender missed one.'));
@@ -227,7 +227,7 @@ function structureCard(b: Bounty): HTMLElement {
           h('dt', {}, 'Pins'),
           h('dd', {}, `${flat.nIn} inputs, ${flat.nOut} output${flat.nOut === 1 ? "" : "s"}`),
         ),
-        h('p', { class: 'muted' }, 'Gates at each depth, from the inputs (left) to the outputs (right):'),
+        h('p', { class: 'muted' }, 'Gates per layer. Inputs on the left, outputs on the right.'),
         canvas,
       );
       drawLevels(canvas, perLevel);
@@ -258,7 +258,7 @@ function drawLevels(c: HTMLCanvasElement, perLevel: number[]): void {
 // ---------- Try it: call the chip on-chain (free, read-only) ----------
 
 function tryItCard(b: Bounty): HTMLElement {
-  const card = h('div', { class: 'card' }, cardHead('h2', 'bolt', 'Try it', 'peach'), h('p', { class: 'muted' }, `This runs the real chip on ${config().network === 'xlayer' ? 'X Layer' : 'the test chain'} as a free read. No wallet needed.`));
+  const card = h('div', { class: 'card' }, cardHead('h2', 'bolt', 'Try it', 'peach'), h('p', { class: 'muted' }, `Run the real chip on ${config().network === 'xlayer' ? 'X Layer' : 'the test chain'} for free. No wallet needed.`));
   const out = h('div', { class: 'out' }, 'Result shows here.');
   if (b.mode === Mode.OUTPUT_ONE) {
     const inp = h('input', { class: 'wide', placeholder: `Input as hex, ${Math.ceil(b.answerBits / 8)} bytes, e.g. 0x00…` });
@@ -395,8 +395,8 @@ function attackLab(b: Bounty): HTMLElement {
 
   card.append(
     cardHead('h3', 'key', 'Step 1. Find the answer', 'mint'),
-    callout('bot', 'This is the same solver our bot uses, running on your computer. The chip is downloaded from X Layer. Nothing is sent anywhere. You can also type your own answer.'),
-    b.mode === Mode.MATCH_ORACLE ? h('label', { class: 'row' }, approx, 'Approximate mode (AppSAT-style). Much faster on SARLock and Anti-SAT, but the key may be wrong on a few inputs.') : "",
+    callout('bot', 'Our bot’s solver, running on your computer. Nothing is sent anywhere. Or type your own answer.'),
+    b.mode === Mode.MATCH_ORACLE ? h('label', { class: 'row' }, approx, 'Fast mode (AppSAT-style). Much quicker on SARLock and Anti-SAT, but the key may be wrong on a few inputs.') : "",
     h('div', { class: 'row' }, runBtn, stopBtn),
     solveOut,
   );
@@ -486,8 +486,7 @@ function attackLab(b: Bounty): HTMLElement {
     h(
       'p',
       { class: 'muted' },
-      'Two steps, so nobody can copy your answer while it waits to go on chain. First, Commit sends a sealed fingerprint of your answer (a hash). Two blocks later (a few seconds), Reveal sends the answer itself. ',
-      'Your secret salt is kept in this browser until you reveal.',
+      'Two steps, so nobody can copy your answer. Commit sends a sealed fingerprint of it. A few seconds later, Reveal sends the answer. Your secret stays in this browser until then.',
     ),
     answer,
     open
@@ -548,7 +547,7 @@ export async function loadRuns(): Promise<{ file: string; log: RunLogLite }[]> {
   }
 }
 
-function agentDecisions(log: RunLogLite): HTMLElement {
+function agentDecisions(log: RunLogLite): HTMLElement | string {
   const items = (log.decisions ?? []).map((d) =>
     h(
       'li',
@@ -557,39 +556,69 @@ function agentDecisions(log: RunLogLite): HTMLElement {
       d.tool ? h('span', { class: 'mono' }, `${d.tool}(${d.args && Object.keys(d.args as object).length ? JSON.stringify(d.args) : ''}) → ${JSON.stringify(d.result ?? null).slice(0, 160)}`) : '',
     ),
   );
-  const note = log.fallback ? callout('info', `LLM agent run, finished by fixed code: ${log.fallback}.`) : '';
-  if (!items.length) return h('div', {}, note);
-  return h(
-    'div',
-    {},
-    note,
-    h('details', {}, h('summary', {}, `LLM agent decisions (${log.llm!.provider} ${log.llm!.model}), ${items.length} steps`), h('ol', { class: 'log' }, items)),
-  );
+  if (!items.length) return '';
+  return h('div', {}, h('h4', {}, `What the AI decided (${log.llm!.model}), ${items.length} steps`), h('ol', { class: 'log' }, items));
+}
+
+const botName = (bot: string) => (bot === 'decap-agent' ? 'Our LLM agent' : bot === 'decap-solver' ? 'Our SAT bot' : bot);
+
+/** One plain line about a bot run, made from its log. */
+function runSummary(log: RunLogLite): string {
+  const solve = log.steps.map((s) => /in ([\d.]+) s\b/.exec(s.detail)?.[1]).find(Boolean);
+  const when = new Date(log.startedAt).toUTCString().slice(5, 22) + ' UTC';
+  const result =
+    log.outcome === 'cracked' || log.outcome === 'pending'
+      ? `${log.llm && log.fallback ? 'Cracked' : 'Cracked it'}${solve ? ` in ${solve} s` : ''}${log.exact === false ? ', with an almost-right key' : ''}.`
+      : /held|timeout|time/.test(log.outcome)
+        ? 'Ran out of time. The chip held.'
+        : log.outcome === 'error'
+          ? 'Stopped with an error. Nothing was sent.'
+          : log.outcome === 'dry-run'
+            ? 'Practice run. Nothing was sent to the chain.'
+            : log.outcome === 'running'
+              ? 'Stopped before it finished.'
+              : `Result: ${log.outcome}.`;
+  const ai = log.llm ? (log.fallback ? ' The AI was offline, so it handed over to the fixed-rule run below.' : ' The AI made every decision.') : '';
+  return `${when}. ${result}${ai}`;
 }
 
 async function runLogs(b: Bounty): Promise<HTMLElement> {
   const card = h('div', { class: 'card' }, cardHead('h2', 'bot', 'Bot runs on this bounty', 'mint'));
   const runs = (await loadRuns()).filter((r) => r.log.bountyId === b.id.toString());
   if (!runs.length) {
-    card.append(h('p', { class: 'muted' }, 'No published bot runs for this bounty.'));
+    card.append(h('p', { class: 'muted' }, 'No bot runs published for this bounty yet.'));
     return card;
   }
-  for (const { file, log } of runs) {
-    card.append(
-      h('h3', {}, `${log.bot} ${log.version}: ${log.outcome}`, log.exact === false ? ' (approximate key)' : ''),
-      h('p', { class: 'muted' }, `Started ${log.startedAt}. `, h('a', { href: `./runs/${file}`, target: '_blank' }, 'Full log (JSON)')),
-      h(
+  const practice = runs.filter((r) => (r.log.outcome === 'dry-run' || r.log.outcome === 'running') && !r.log.steps.some((st) => st.tx));
+  const real = runs.filter((r) => !practice.includes(r));
+  const runView = ({ file, log }: { file: string; log: RunLogLite }) => {
+    const aiWrote = log.explanation && !log.explanation.by.startsWith('template');
+    return h(
         'div',
-        { class: 'table-wrap log' },
+        { class: 'run' },
+        h('h3', {}, botName(log.bot)),
+        h('p', {}, runSummary(log)),
         h(
-          'table',
+          'details',
           {},
-          h('tbody', {}, log.steps.map((s) => h('tr', {}, h('td', {}, s.step), h('td', {}, s.detail), h('td', {}, s.tx ? tx(s.tx) : '', s.gasUsed ? h('div', { class: 'muted' }, `${s.gasUsed} gas`) : null)))),
+          h('summary', {}, 'Show the details'),
+          h(
+            'div',
+            { class: 'table-wrap log' },
+            h(
+              'table',
+              {},
+              h('tbody', {}, log.steps.map((s) => h('tr', {}, h('td', {}, s.step), h('td', {}, s.detail), h('td', {}, s.tx ? tx(s.tx) : '', s.gasUsed ? h('div', { class: 'muted' }, `${s.gasUsed} gas`) : null)))),
+            ),
+          ),
+          log.llm ? agentDecisions(log) : '',
+          log.explanation ? h('p', {}, h('b', {}, aiWrote ? 'In the AI’s own words: ' : 'Summary: '), log.explanation.text) : '',
+          h('p', {}, h('a', { href: `./runs/${file}`, target: '_blank' }, 'Full log (JSON)')),
         ),
-      ),
-      log.llm ? agentDecisions(log) : '',
-      log.explanation ? h('p', {}, h('b', {}, `Explained by ${log.explanation.by}: `), log.explanation.text) : "",
-    );
-  }
+      );
+  };
+  card.append(...real.map(runView));
+  if (practice.length)
+    card.append(h('details', { class: 'practice' }, h('summary', {}, `${practice.length} practice ${practice.length === 1 ? 'run' : 'runs'}, which sent nothing`), ...practice.map(runView)));
   return card;
 }

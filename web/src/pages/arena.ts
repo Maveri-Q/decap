@@ -41,7 +41,7 @@ function hero(bounties: Bounty[], tag: HTMLElement): HTMLElement {
       { class: 'lede' },
       f
         ? nextHintIn(f) !== null
-          ? `${chipName(f)} has ${(chipInfo(f.processor, f.circuitId)?.gates ?? 0).toLocaleString()} gates and a ${f.answerBits}-bit answer. Every ${Math.round(f.hintInterval / 60)} minutes one bit goes public, and our SAT bot tries again. Beat it and win ${money(f.prize)}.`
+          ? `${chipName(f)} hides a ${f.answerBits}-bit answer. Every ${Math.round(f.hintInterval / 60)} minutes one bit goes public and our bot tries again. Beat it to win ${money(f.prize)}.`
           : `${chipName(f)} hides a ${f.answerBits}-bit answer. Find it, prove it on X Layer, and win ${money(f.prize)}.`
         : 'Each chip hides an answer. Prove it on X Layer and the prize is yours.',
     ),
@@ -147,7 +147,7 @@ function draw(root: HTMLElement, bounties: Bounty[], tag: HTMLElement): void {
     root.append(
       callout(
         'bot',
-        `No person has cracked a chip yet. ${aiWins === 1 ? 'The one crack so far was' : aiWins === 2 ? 'Both cracks so far were' : `All ${aiWins} cracks so far were`} made by our own AI bots, to prove the arena works end to end. The open chips are waiting for the first human winner.`,
+        `No person has cracked a chip yet. ${aiWins === 1 ? 'The one crack so far was' : aiWins === 2 ? 'Both cracks so far were' : `All ${aiWins} cracks so far were`} by our own AI bots, testing the arena. The first human win is still up for grabs.`,
       ),
     );
 

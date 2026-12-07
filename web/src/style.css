@@ -261,3 +261,10 @@ h2.withicon { display: flex; align-items: center; gap: 12px; }
 .themebtn:hover:not(:disabled) { background: var(--glass); }
 [data-theme="dark"] .themebtn { background: var(--field); color: var(--fg); }
 [data-theme="dark"] .themebtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.run { padding: 14px 0; border-top: 1px solid var(--line); }
+.run:first-of-type { border-top: 0; }
+.run h3 { margin: 0 0 4px; font-size: 16px; }
+.run p { margin: 0 0 8px; }
+details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; }
+details[open] summary { margin-bottom: 10px; }
+details h4 { margin: 14px 0 6px; font-size: 14px; }

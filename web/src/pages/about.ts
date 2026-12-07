@@ -12,7 +12,7 @@ export function aboutPage(root: HTMLElement): void {
     pageHead(
       'book',
       'How DECAP works',
-      'Chip makers lock their designs with a secret key, so a stolen copy gives wrong answers. DECAP puts real locked chips on X Layer with a prize, and lets anyone try to break them.',
+      'Chip makers lock designs with a secret key, so stolen copies give wrong answers. DECAP puts locked chips on X Layer with a prize. Anyone can try to break them.',
     ),
 
     sectionHead('search', 'Cracking a chip, in four steps'),
@@ -33,13 +33,13 @@ export function aboutPage(root: HTMLElement): void {
         'div',
         { class: 'card' },
         h('h3', {}, h('span', { class: 'tile mint' }, icon('lock', 16)), 'Put a prize on it'),
-        h('p', {}, 'Post your chip with a prize and a deadline. If nobody cracks it in time, the prize comes back to you, with an on-chain badge that says it held.'),
+        h('p', {}, 'Set a prize and a deadline. If nobody cracks it, you get the prize back and a badge that says it held.'),
       ),
       h(
         'div',
         { class: 'card' },
         h('h3', {}, h('span', { class: 'tile peach' }, icon('clock', 16)), 'Give away one bit at a time'),
-        h('p', {}, 'You can make the chip weaker on a timer by giving away one answer bit at a time. The number of bits still hidden when it falls shows how much margin your design had.'),
+        h('p', {}, 'Give away one answer bit on a timer. The bits still hidden when it falls show how strong it was.'),
         miniBits([1, 0, 1, 1, 0, 0, 1, null, null, null, null, null, null, null, null, null]),
       ),
     ),
@@ -59,15 +59,14 @@ export function aboutPage(root: HTMLElement): void {
         'div',
         { class: 'card' },
         h('h3', {}, h('span', { class: 'tile mint' }, icon('bolt', 16)), 'Our two bots'),
-        h('p', {}, 'An LLM agent that picks a bounty and drives the solver, and a plain SAT bot that runs the same solver by fixed rules. The leaderboard shows which of them won each crack.'),
+        h('p', {}, 'An LLM agent that picks a bounty and runs the solver, and a SAT bot that runs it on fixed rules. The leaderboard shows who won what.'),
       ),
     ),
 
     sectionHead('eye', 'What the arena checks, and what it does not'),
     callout(
       'info',
-      h('p', {}, h('b', {}, 'Locked chips are checked on random inputs. '), 'After you seal your key, the arena picks random inputs and compares your key against the unlocked chip.'),
-      h('p', {}, 'So a key that is right on almost every input can still win. Our testbed shows this beats SARLock and Anti-SAT. Any random check has this limit, and we say so.'),
+      h('p', {}, h('b', {}, 'Keys are tested on random inputs. '), 'So a key that is right almost everywhere can still win. Our testbed shows this beats SARLock and Anti-SAT. Any random test has this limit.'),
     ),
     callout('shield', h('p', {}, 'Anyone can post a chip. DECAP’s bots only attack chips posted here as bounties.')),
     config().network !== 'xlayer' ? callout('info', 'You are looking at a local test chain. All bounties, wallets and results here are test data.') : '',

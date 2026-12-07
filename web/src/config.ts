@@ -75,7 +75,7 @@ export function winnerTag(winner: string, label: number, labels: readonly string
   const bot = config().bots[winner.toLowerCase()];
   if (bot && label === 0) {
     const who = bot.kind === 'llm-agent' ? 'Our LLM agent' : bot.kind === 'sat-baseline' ? 'Our SAT bot' : bot.name;
-    return `${who} (AI). The chain says Human: the wallet had not declared yet.`;
+    return `${who} (AI). Shown as Human on chain, because it won before signing up as a bot.`;
   }
   return labels[label] ?? '';
 }

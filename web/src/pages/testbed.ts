@@ -12,13 +12,13 @@ import { loadRuns } from './bounty';
 
 export async function testbedPage(root: HTMLElement): Promise<void> {
   root.append(
-    pageHead('flask', 'Testbed', 'Three locking schemes from research papers, put on the same small chip (an 8-bit ALU) and attacked by the same bot.', 'peach'),
+    pageHead('flask', 'Testbed', 'Three locking schemes from research papers, on the same small chip, against the same bot.', 'peach'),
     h(
       'div',
       { class: 'duo' },
       callout('key', h('p', {}, h('b', {}, 'RLL falls fast. '), 'The plain SAT attack finds its key in under a second.')),
       callout('shield', h('p', {}, h('b', {}, 'SARLock and Anti-SAT hold, '), 'as their papers say. The exact attack is still running after 10 minutes.')),
-      callout('bolt', h('p', {}, h('b', {}, 'But an almost-right key wins. '), 'Each wrong key breaks only a few inputs, and the arena checks random inputs. So a fast, approximate attack cracks both.')),
+      callout('bolt', h('p', {}, h('b', {}, 'But an almost-right key wins. '), 'The arena tests random inputs, so a fast, approximate attack cracks both.')),
     ),
   );
   const ids = Object.keys(config().testbed);
@@ -89,7 +89,7 @@ export async function testbedPage(root: HTMLElement): Promise<void> {
     h(
       'div',
       {},
-      callout('info', 'A DIP is one step of the SAT attack: an input that tells two remaining keys apart. Full method, sources and the differences from each paper are in docs/TESTBED.md in the repo. You can run the same attacks on each chip page, in your browser.'),
+      callout('info', 'A DIP is one round of the SAT attack. Method and sources are in docs/TESTBED.md. You can run these attacks yourself on each chip page.'),
     ),
   );
 }

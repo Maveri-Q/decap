@@ -15,7 +15,7 @@ interface Solver {
 
 export async function leaderboardPage(root: HTMLElement): Promise<void> {
   root.append(
-    pageHead('trophy', 'Leaderboard', 'Who cracked what, and which chips held. People and AI bots are counted apart.'),
+    pageHead('trophy', 'Leaderboard', 'Who cracked what, and which chips held. People and AI are counted apart.'),
   );
   const wait = loading();
   root.append(wait);
@@ -47,12 +47,12 @@ export async function leaderboardPage(root: HTMLElement): Promise<void> {
     sectionHead('bot', 'People vs AI, by season'),
     callout(
       'info',
-      h('p', {}, h('b', {}, 'LLM agent: '), 'our bot where an AI model picks the bounty and drives the tools.'),
-      h('p', {}, h('b', {}, 'SAT baseline: '), 'the same solver, run by fixed rules. In both, the SAT solver does the actual cracking.'),
+      h('p', {}, h('b', {}, 'LLM agent: '), 'an AI model picks the bounty and runs the tools.'),
+      h('p', {}, h('b', {}, 'SAT baseline: '), 'the same solver on fixed rules. Both use the SAT solver to crack.'),
     ),
     (() => {
       const n = won.filter((b) => b.winnerLabel === 0 && kindOf(b.winner)).length;
-      return n ? callout('bot', `${n} of our bot wins ${n === 1 ? 'shows' : 'show'} as Human on chain: the bot wallet had not declared itself as AI yet. We count ${n === 1 ? 'it' : 'them'} as AI here.`) : '';
+      return n ? callout('bot', `${n === 1 ? 'One bot win shows' : `${n} bot wins show`} as Human on chain, because the bot had not signed up as AI yet. We count ${n === 1 ? 'it' : 'them'} as AI.`) : '';
     })(),
     h(
       'div',
@@ -86,7 +86,7 @@ export async function leaderboardPage(root: HTMLElement): Promise<void> {
                 if (!done.length) return '–';
                 const best = done.reduce((x, y) => (y.blocksToSolve < x.blocksToSolve ? y : x));
                 const bot = config().bots[best.winner.toLowerCase()];
-                return `${best.blocksToSolve} blocks (${bot ? bot.name : LABELS[best.winnerLabel]})`;
+                return `${Number(best.blocksToSolve).toLocaleString()} blocks, ${bot ? (bot.kind === 'llm-agent' ? 'LLM agent' : 'SAT bot') : LABELS[best.winnerLabel]}`;
               })()),
             );
           }),
@@ -115,8 +115,8 @@ export async function leaderboardPage(root: HTMLElement): Promise<void> {
                   'tr',
                   {},
                   h('td', {}, String(i + 1)),
-                  h('td', {}, addr(s.who), bot ? h('div', {}, h('a', { href: bot.code, target: '_blank', rel: 'noopener' }, bot.name)) : null),
-                  h('td', {}, bot ? (s.label === 0 ? 'AI (our bot; chain says Human)' : `${LABELS[s.label]}, our bot`) : (LABELS[s.label] ?? '')),
+                  h('td', {}, addr(s.who), bot ? h('div', { class: 'muted' }, bot.kind === 'llm-agent' ? 'Our LLM agent' : 'Our SAT bot') : null),
+                  h('td', {}, bot ? 'AI' : (LABELS[s.label] ?? '')),
                   h('td', {}, String(s.wins)),
                   h('td', {}, money(s.prize)),
                 );
