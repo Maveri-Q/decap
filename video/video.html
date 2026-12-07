@@ -1,0 +1,483 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>DECAP video</title>
+<style>
+@font-face{font-family:Manrope;font-weight:400 800;src:url('/web/src/fonts/manrope-latin.woff2')}
+html,body{margin:0;background:#000}
+canvas{display:block}
+</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const W = 1920, H = 1080;
+const cv = document.getElementById('c');
+const g = cv.getContext('2d');
+const C = { bg: '#07060d', lav: '#b8a6ff', lavD: '#7a5cff', mint: '#7ef0c8', red: '#ff5470', gold: '#e6c27a', white: '#f4f2ff', dim: '#8a85a8' };
+const BIG = 'Bahnschrift, "Arial Narrow", Impact, sans-serif';
+const SANS = 'Manrope, "Segoe UI", sans-serif';
+const MONO = 'Consolas, monospace';
+let TL = null, IMG = {};
+
+// ---------- helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const outE = (x) => 1 - Math.pow(1 - clamp(x), 4);
+const backE = (x) => { x = clamp(x); const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function sc(id) { return TL.scenes.find((s) => s.id === id); }
+// time (scene-local) when the n-th occurrence of a word starting with `w` is spoken
+function cue(s, w, n = 0) {
+  let k = 0;
+  for (const x of s.words) if (x.w.toLowerCase().replace(/[^a-z0-9]/g, '').startsWith(w.toLowerCase())) { if (k === n) return x.t; k++; }
+  return null;
+}
+function txt(s, x, y, { size = 80, font = BIG, weight = '700', color = C.white, align = 'center', alpha = 1, glow = 0, spacing = 0, base = 'middle' } = {}) {
+  g.save();
+  g.globalAlpha *= alpha;
+  g.font = `${weight} ${size}px ${font}`;
+  g.textAlign = align; g.textBaseline = base;
+  if (spacing) g.letterSpacing = spacing + 'px';
+  if (glow) { g.shadowColor = color; g.shadowBlur = glow; }
+  g.fillStyle = color;
+  g.fillText(s, x, y);
+  g.restore();
+}
+function rrect(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function panel(x, y, w, h, { a = 1, stroke = 'rgba(184,166,255,0.35)', fill = 'rgba(20,16,38,0.78)', r = 22 } = {}) {
+  g.save(); g.globalAlpha *= a; rrect(x, y, w, h, r); g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = stroke; g.stroke(); g.restore();
+}
+// slam-in text: scales from big to 1 with a flash
+function slam(s, x, y, t0, u, opt = {}) {
+  if (u < t0) return;
+  const k = clamp((u - t0) / 0.22);
+  const sz = (opt.size || 120) * (1 + (1 - outE(k)) * 0.9);
+  txt(s, x, y, { ...opt, size: sz, alpha: (opt.alpha ?? 1) * clamp(k * 3) });
+}
+function hash(seed, n = 64) { let s = '0x'; for (let i = 0; i < n; i++) s += '0123456789abcdef'[Math.floor(rnd(seed * 97 + i) * 16)]; return s; }
+
+// ---------- background: circuit traces + binary dust ----------
+function background(t, tint = C.lav, strength = 1) {
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  // drifting glow blobs
+  const blob = (x, y, r, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = 1; };
+  blob(300 + Math.sin(t * 0.2) * 120, 250, 700, 'rgba(122,92,255,0.55)', 0.45 * strength);
+  blob(1650, 800 + Math.cos(t * 0.17) * 100, 650, 'rgba(63,191,152,0.45)', 0.35 * strength);
+  // circuit traces
+  g.save(); g.globalAlpha = 0.11 * strength; g.strokeStyle = tint; g.lineWidth = 2;
+  for (let i = 0; i < 26; i++) {
+    const y = (i * 47 + 20) % H, x0 = rnd(i) * W * 0.6;
+    g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + 200 + rnd(i + 3) * 300, y); g.lineTo(x0 + 260 + rnd(i + 3) * 300, y + 40); g.lineTo(x0 + 700 + rnd(i + 5) * 500, y + 40); g.stroke();
+  }
+  g.restore();
+  // pulses travelling along traces
+  g.save(); g.fillStyle = tint;
+  for (let i = 0; i < 26; i++) {
+    const y = (i * 47 + 20) % H, x0 = rnd(i) * W * 0.6, len = 700 + rnd(i + 5) * 500;
+    const p = ((t * (0.12 + rnd(i + 9) * 0.2) + rnd(i + 7)) % 1);
+    g.globalAlpha = 0.5 * strength; g.shadowColor = tint; g.shadowBlur = 14;
+    g.beginPath(); g.arc(x0 + p * len, y + (p > 0.3 ? 40 : 0), 3, 0, 7); g.fill();
+  }
+  g.restore();
+}
+function post(t, glitch = 0) {
+  // scanlines + vignette + grain
+  g.save();
+  g.globalAlpha = 0.07; g.fillStyle = '#000';
+  for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2);
+  g.restore();
+  const vg = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.75)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  g.save(); g.globalAlpha = 0.05;
+  const f = Math.floor(t * 30);
+  for (let i = 0; i < 900; i++) { g.fillStyle = rnd(i + f * 7) > 0.5 ? '#fff' : '#000'; g.fillRect(rnd(i * 3 + f) * W, rnd(i * 5 + f * 3) * H, 2, 2); }
+  g.restore();
+  if (glitch > 0) {
+    // slice displacement + rgb split
+    const img = g.getImageData(0, 0, W, H);
+    const n = Math.floor(6 + glitch * 14);
+    for (let i = 0; i < n; i++) {
+      const y = Math.floor(rnd(i + f * 13) * H), h = Math.floor(8 + rnd(i * 2 + f) * 70), dx = Math.floor((rnd(i * 7 + f) - 0.5) * 160 * glitch);
+      g.putImageData(img, dx, 0, 0, y, W, h);
+    }
+    g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.35 * glitch;
+    g.fillStyle = rnd(f) > 0.5 ? C.red : C.mint; g.fillRect(0, rnd(f + 1) * H, W, 6 + glitch * 30);
+    g.restore();
+  }
+}
+
+// ---------- the chip ----------
+function chip(cx, cy, size, t, { lit = [], crack = 0, rot = 0, cells = 64, glow = 1 } = {}) {
+  g.save(); g.translate(cx, cy); g.rotate(rot);
+  const s = size;
+  // shadow
+  g.save(); g.globalAlpha = 0.5; g.fillStyle = '#000'; g.filter = 'blur(30px)'; g.fillRect(-s / 2 + 20, -s / 2 + 40, s, s); g.restore();
+  const halves = crack > 0 ? [-1, 1] : [0];
+  for (const side of halves) {
+    g.save();
+    if (crack > 0) {
+      g.translate(side * crack * 90, side * crack * 26);
+      g.rotate(side * crack * 0.06);
+      g.beginPath();
+      // jagged crack line through the middle
+      const pts = []; for (let i = 0; i <= 10; i++) pts.push([-s / 2 - 40 + (i / 10) * (s + 80), (rnd(i + 40) - 0.5) * 60 + (i / 10 - 0.5) * 80]);
+      if (side < 0) { g.moveTo(-s, -s); g.lineTo(s, -s); pts.slice().reverse().forEach((p) => g.lineTo(p[0], p[1])); }
+      else { g.moveTo(-s, s); g.lineTo(s, s); pts.slice().reverse().forEach((p) => g.lineTo(p[0], p[1])); }
+      g.closePath(); g.clip();
+    }
+    // pins
+    g.fillStyle = C.gold;
+    const per = 16;
+    for (let k = 0; k < per; k++) {
+      const o = -s / 2 + 30 + (k * (s - 60)) / (per - 1);
+      g.fillRect(o - 5, -s / 2 - 26, 10, 26); g.fillRect(o - 5, s / 2, 10, 26);
+      g.fillRect(-s / 2 - 26, o - 5, 26, 10); g.fillRect(s / 2, o - 5, 26, 10);
+    }
+    // body
+    const bg = g.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2); bg.addColorStop(0, '#2d2950'); bg.addColorStop(1, '#141225');
+    rrect(-s / 2, -s / 2, s, s, s * 0.06); g.fillStyle = bg; g.fill();
+    g.lineWidth = 3; g.strokeStyle = 'rgba(184,166,255,0.5)'; g.stroke();
+    // cells
+    const n = Math.ceil(Math.sqrt(cells)), st = (s * 0.72) / n;
+    for (let i = 0; i < cells; i++) {
+      const x = -s * 0.36 + (i % n) * st, y = -s * 0.36 + Math.floor(i / n) * st;
+      const v = lit[i];
+      rrect(x + st * 0.1, y + st * 0.1, st * 0.8, st * 0.8, st * 0.15);
+      if (v === undefined || v === null) { g.fillStyle = '#3a3755'; g.shadowBlur = 0; }
+      else { g.fillStyle = v ? C.lav : C.mint; g.shadowColor = g.fillStyle; g.shadowBlur = 18 * glow; }
+      g.fill(); g.shadowBlur = 0;
+    }
+    g.restore();
+  }
+  if (crack > 0) {
+    // lime-white energy along the crack
+    g.save(); g.globalAlpha = clamp(1 - crack * 0.6); g.strokeStyle = C.mint; g.lineWidth = 6; g.shadowColor = C.mint; g.shadowBlur = 40;
+    g.beginPath(); for (let i = 0; i <= 10; i++) { const x = -s / 2 - 40 + (i / 10) * (s + 80), y = (rnd(i + 40) - 0.5) * 60 + (i / 10 - 0.5) * 80; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.restore();
+  }
+  g.restore();
+}
+const ANSWER = [];
+{ const a = 0x999f39fe8604c282n; for (let i = 0; i < 64; i++) ANSWER.push(Number((a >> BigInt(i)) & 1n)); }
+
+// ---------- captions ----------
+function captions(t) {
+  const s = TL.scenes.find((x) => t >= x.start - 0.05 && t < x.start + x.dur + 0.4);
+  if (!s) return;
+  const u = t - s.start;
+  // group words into lines of up to 7 words, breaking after sentence ends
+  const lines = []; let cur = [];
+  for (const w of s.words) { cur.push(w); if (cur.length >= 7 || w.end) { lines.push(cur); cur = []; } }
+  if (cur.length) lines.push(cur);
+  // find the line being spoken (punctuation is not in boundaries, so use script text to detect ends)
+  let line = lines[0];
+  for (const l of lines) if (u >= l[0].t - 0.05) line = l;
+  const last = line[line.length - 1];
+  if (u > last.t + last.d + 0.6 && line === lines[lines.length - 1]) return;
+  g.save();
+  g.font = `700 46px ${SANS}`;
+  const words = line.map((w) => w.w);
+  const widths = words.map((w) => g.measureText(w + ' ').width);
+  const total = widths.reduce((a, b) => a + b, 0);
+  let x = W / 2 - total / 2; const y = H - 92;
+  // backing
+  g.fillStyle = 'rgba(5,4,12,0.62)'; rrect(W / 2 - total / 2 - 30, y - 42, total + 50, 84, 18); g.fill();
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  line.forEach((w, i) => {
+    const on = u >= w.t - 0.03;
+    const now = on && u < w.t + w.d + 0.08;
+    g.fillStyle = now ? C.mint : on ? C.white : 'rgba(244,242,255,0.45)';
+    if (now) { g.shadowColor = C.mint; g.shadowBlur = 16; } else g.shadowBlur = 0;
+    g.fillText(w.w, x, y + (now ? -2 : 0));
+    x += widths[i];
+  });
+  g.restore();
+}
+
+// ---------- scenes ----------
+const S = {};
+S.cold = (u, s, L) => {
+  background(u, C.lav, 0.5 + u * 0.05);
+  const z = 1 + u * 0.03;
+  const lit = []; const k = Math.floor(u * 3); for (let i = 0; i < 64; i++) lit.push(rnd(i + k) > 0.8 ? ANSWER[i] : null);
+  chip(W / 2, H / 2 + 40, 400 * z, u, { lit, rot: Math.sin(u * 0.4) * 0.05, glow: 0.6 });
+  const tE = cue(s, 'escrows'), tV = cue(s, 'vaults'), tA = cue(s, 'agent'), tAll = cue(s, 'all'), tWho = cue(s, 'who');
+  g.save(); g.globalAlpha = 1;
+  if (u < tAll) {
+    if (u < cue(s, 'escrows')) { txt('EVERY APP ON TAPEOUT', W / 2, 140, { size: 64, spacing: 8, alpha: outE(u / 0.6), color: C.dim }); txt('TRUSTS A CHIP WITH MONEY', W / 2, 220, { size: 92, spacing: 4, alpha: outE((u - 1.2) / 0.5), glow: 20 }); }
+    slam('ESCROWS', 400, 860, tE, u, { size: 110, color: C.lav, glow: 30 });
+    slam('VAULTS', W / 2, 860, tV, u, { size: 110, color: C.mint, glow: 30 });
+    slam('AGENT WALLETS', 1480, 860, tA, u, { size: 110, color: C.gold, glow: 30 });
+  } else if (u < tWho) {
+    txt('ALL RUN BY GATES YOU CAN\'T SEE', W / 2, 170, { size: 88, spacing: 6, alpha: outE((u - tAll) / 0.4), glow: 14 });
+  } else {
+    g.fillStyle = `rgba(0,0,0,${clamp((u - tWho) / 0.3) * 0.7})`; g.fillRect(0, 0, W, H);
+    slam('WHO CHECKS', W / 2, H / 2 - 90, tWho, u, { size: 200, glow: 40 });
+    slam('THE CHIP?', W / 2, H / 2 + 110, tWho + 0.45, u, { size: 200, color: C.red, glow: 50 });
+  }
+  g.restore();
+  return (u > tWho && u < tWho + 0.25) ? 0.8 : 0;
+};
+S.title = (u, s) => {
+  background(u + 20, C.mint, 0.8);
+  const tN = cue(s, 'until'), tD = cue(s, 'decap'), tP = cue(s, 'permanent'), tH = cue(s, 'human'), tAI = cue(s, 'ai');
+  if (u < tN) { slam('NOBODY DID.', W / 2, H / 2, 0.1, u, { size: 190, color: C.dim }); return 0; }
+  if (u < tD) { slam('UNTIL NOW.', W / 2, H / 2, tN, u, { size: 210, glow: 40 }); return u - tN < 0.2 ? 0.6 : 0; }
+  const k = u - tD;
+  const crack = clamp((k - 0.1) / 0.9);
+  chip(W / 2, 400, 330, u, { lit: ANSWER, crack: outE(crack) * 1.2, glow: 1 });
+  // logo word
+  g.save();
+  const a = outE((k - 0.3) / 0.5);
+  txt('DECAP', W / 2, 720, { size: 210 + (1 - a) * 80, alpha: a, spacing: 30, glow: 30, weight: '800' });
+  g.restore();
+  if (u > tP) txt('A PERMANENT ARENA ON X LAYER', W / 2, 840, { size: 54, spacing: 10, color: C.lav, alpha: outE((u - tP) / 0.4) });
+  if (tH && u > tH) { const a2 = outE((u - tH) / 0.3); panel(W / 2 - 520, 885, 300, 70, { a: a2, stroke: C.white }); txt('HUMAN', W / 2 - 370, 921, { size: 46, alpha: a2, spacing: 6 }); }
+  if (u > (tH || 0) + 0.4) { const a2 = outE((u - tH - 0.4) / 0.3); txt('VS', W / 2, 921, { size: 46, alpha: a2, color: C.red }); }
+  if (tAI && u > tAI) { const a2 = outE((u - tAI) / 0.3); panel(W / 2 + 220, 885, 300, 70, { a: a2, stroke: C.mint }); txt('AI', W / 2 + 370, 921, { size: 46, alpha: a2, color: C.mint, spacing: 6 }); }
+  return k < 0.25 ? 1 - k * 4 : 0;
+};
+S.how = (u, s, L) => {
+  background(u + 40, C.lav, 0.7);
+  const steps = [
+    { t: cue(s, 'sponsor'), title: 'LOCK', sub: 'secret key + prize', col: C.lav },
+    { t: cue(s, 'find'), title: 'FIND', sub: 'the key', col: C.mint },
+    { t: cue(s, 'seal'), title: 'SEAL', sub: 'hash first, no copying', col: C.gold },
+    { t: cue(s, 'reveal'), title: 'REVEAL', sub: 'the answer', col: C.lav },
+    { t: cue(s, 'arena'), title: 'CHECK', sub: 'real chip, on chain', col: C.mint },
+    { t: cue(s, 'pays'), title: 'PAID', sub: 'to the winner', col: C.red },
+  ];
+  const tNo = cue(s, 'no');
+  const x0 = 170, gap = 316;
+  steps.forEach((st, i) => {
+    if (st.t === null || u < st.t) return;
+    const a = backE((u - st.t) / 0.45), x = x0 + i * gap, y = 360;
+    g.save(); g.globalAlpha = clamp((u - st.t) * 4);
+    panel(x - 130, y - 150 + (1 - a) * 80, 260, 300, { stroke: st.col });
+    // icons
+    g.translate(x, y - 50 + (1 - a) * 80);
+    g.strokeStyle = st.col; g.fillStyle = st.col; g.lineWidth = 8; g.shadowColor = st.col; g.shadowBlur = 20;
+    if (i === 0) { g.strokeRect(-40, -10, 80, 60); g.beginPath(); g.arc(0, -10, 28, Math.PI, 0); g.stroke(); }
+    if (i === 1) { for (let b = 0; b < 8; b++) txt(rnd(b + Math.floor(u * 12)) > 0.5 ? '1' : '0', -56 + b * 16, 10, { size: 36, font: MONO, color: st.col }); }
+    if (i === 2) { txt(hash(i + Math.floor(u * 8), 6), 0, 10, { size: 40, font: MONO, color: st.col }); }
+    if (i === 3) { g.beginPath(); g.arc(0, 10, 40, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 10, 14, 0, 7); g.fill(); }
+    if (i === 4) { g.beginPath(); g.moveTo(-40, 10); g.lineTo(-10, 40); g.lineTo(45, -25); g.stroke(); }
+    if (i === 5) { txt('0.02', 0, 0, { size: 60, color: st.col }); txt('OKB', 0, 50, { size: 30, color: st.col }); }
+    g.restore();
+    txt(st.title, x, y + 70 + (1 - a) * 80, { size: 62, spacing: 6, alpha: clamp((u - st.t) * 4), color: C.white });
+    txt(st.sub, x, y + 120 + (1 - a) * 80, { size: 26, font: SANS, weight: '600', alpha: clamp((u - st.t) * 4), color: C.dim });
+    if (i > 0) { g.save(); g.globalAlpha = clamp((u - st.t) * 3); g.strokeStyle = st.col; g.lineWidth = 4; g.setLineDash([10, 10]); g.lineDashOffset = -u * 60; g.beginPath(); g.moveTo(x - gap + 135, y); g.lineTo(x - 135, y); g.stroke(); g.restore(); }
+  });
+  if (tNo !== null && u > tNo) {
+    slam('NO JUDGES.', W / 2 - 260, 760, tNo, u, { size: 120, color: C.white, glow: 20 });
+    slam('JUST THE CHAIN.', W / 2 + 330, 760, cue(s, 'just'), u, { size: 120, color: C.mint, glow: 30 });
+  }
+  return 0;
+};
+S.score = (u, s, L) => {
+  background(u + 60, C.gold, 0.6);
+  const tC = cue(s, 'clock'), tL = cue(s, 'leaks'), tS = cue(s, 'strength');
+  // leak bits progressively from tL to tS
+  const n = u < tL ? 0 : Math.min(29, Math.floor(((u - tL) / (tS - tL)) * 29));
+  const lit = []; for (let i = 0; i < 64; i++) lit.push(i < n ? ANSWER[i] : null);
+  chip(560, 520, 560, u, { lit, rot: -0.04, glow: 1 });
+  // clock
+  g.save(); g.translate(1240, 300); g.strokeStyle = C.gold; g.lineWidth = 8; g.shadowColor = C.gold; g.shadowBlur = 20;
+  g.beginPath(); g.arc(0, 0, 90, 0, 7); g.stroke();
+  const ang = u * 2.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(ang) * 70, -Math.cos(ang) * 70); g.stroke();
+  g.restore();
+  txt('ONE BIT LEAKS', 1390, 270, { size: 50, align: 'left', spacing: 4, alpha: outE((u - tC) / 0.4), color: C.gold, base: 'middle' }) ;
+  txt('EVERY 30 MIN', 1390, 330, { size: 40, align: 'left', alpha: outE((u - tC) / 0.4), color: C.dim });
+  panel(1110, 470, 700, 250, { a: outE((u - tL) / 0.4) });
+  txt('BITS STILL HIDDEN', 1460, 530, { size: 40, spacing: 6, color: C.dim, alpha: outE((u - tL) / 0.4) });
+  txt(String(64 - n), 1460, 640, { size: 150, color: n >= 29 ? C.mint : C.white, glow: 30, alpha: outE((u - tL) / 0.4) });
+  if (tS !== null && u > tS) {
+    panel(1110, 760, 700, 150, { a: outE((u - tS) / 0.3), stroke: C.mint });
+    txt('STRENGTH SCORE', 1460, 810, { size: 46, spacing: 8, color: C.mint, alpha: outE((u - tS) / 0.3) });
+    txt('= bits still hidden when it breaks', 1460, 865, { size: 30, font: SANS, weight: '600', color: C.white, alpha: outE((u - tS) / 0.3) });
+  }
+  return 0;
+};
+function shotPan(img, u, L, { y0 = 0, y1 = 0, x = 0, w = 1400, top = 120, crop = null } = {}) {
+  if (!img) return;
+  const k = ease(u / L);
+  const sy = y0 + (y1 - y0) * k;
+  const sw = img.width, vis = (img.width / w) * (H - top - 60);
+  g.save();
+  rrect((W - w) / 2 + x, top, w, H - top - 60, 26); g.clip();
+  g.drawImage(img, 0, sy, sw, vis, (W - w) / 2 + x, top, w, H - top - 60);
+  g.restore();
+  g.save(); g.lineWidth = 3; g.strokeStyle = 'rgba(184,166,255,0.5)'; rrect((W - w) / 2 + x, top, w, H - top - 60, 26); g.stroke(); g.restore();
+}
+S.crunchy = (u, s, L) => {
+  background(u + 80, C.mint, 0.5);
+  shotPan(IMG.crunchy, u, L, { y0: 0, y1: 1700, x: -260, w: 1250, top: 70 });
+  const stats = [
+    ['64', 'SECRET BITS', cue(s, 'sixty'), C.lav],
+    ['4,586', 'NAND GATES', cue(s, 'over'), C.white],
+    ['29', 'HINTS', cue(s, 'twenty'), C.gold],
+    ['238 s', 'TO CRACK', cue(s, 'two'), C.mint],
+    ['35', 'BITS STILL HIDDEN', cue(s, 'thirty'), C.mint],
+  ];
+  stats.forEach(([v, l, t, col], i) => {
+    if (t === null || u < t) return;
+    const a = backE((u - t) / 0.4), y = 110 + i * 150;
+    panel(1290 + (1 - a) * 300, y, 520, 128, { stroke: col });
+    txt(v, 1330 + (1 - a) * 300, y + 64, { size: 76, align: 'left', color: col, glow: 18 });
+    txt(l, 1790 + (1 - a) * 300, y + 64, { size: 30, align: 'right', color: C.dim, spacing: 3 });
+  });
+  const tP = cue(s, 'prize');
+  if (tP !== null && u > tP) {
+    const k = clamp((u - tP) / 0.25);
+    g.save(); g.translate(560, 560); g.rotate(-0.16); g.scale(2 - outE(k), 2 - outE(k)); g.globalAlpha = k;
+    g.lineWidth = 10; g.strokeStyle = C.red; g.shadowColor = C.red; g.shadowBlur = 30; rrect(-380, -90, 760, 180, 20); g.stroke();
+    txt('CRACKED', 0, -18, { size: 110, color: C.red, spacing: 14 }); txt('PRIZE PAID · X LAYER MAINNET', 0, 58, { size: 34, color: C.red, spacing: 4 });
+    g.restore();
+    return k < 1 ? 0.5 : 0;
+  }
+  return 0;
+};
+S.agent = (u, s, L) => {
+  background(u + 100, C.lav, 0.5);
+  shotPan(IMG.sarlock, u, L, { y0: 3950, y1: 4500, x: 330, w: 1150, top: 70 });
+  // terminal
+  const lines = [
+    ['picked', '> list_bounties', '1 open bounty: #4 sarlock'],
+    ['checked', '> estimate_cost', 'gas fits the cap. go.'],
+    ['ran', '> sat_attack', 'key found in 0.33 s (approximate)'],
+    ['every', '> commit + reveal', 'label: AI_DECLARED. prize won.'],
+  ];
+  panel(60, 150, 760, 620, { fill: 'rgba(5,4,12,0.9)', stroke: C.mint });
+  txt('LLM AGENT · LIVE LOG', 100, 200, { size: 32, align: 'left', color: C.mint, spacing: 6 });
+  lines.forEach(([w, cmd, res], i) => {
+    const t = cue(s, w); if (t === null || u < t) return;
+    const chars = Math.floor((u - t) * 40);
+    txt(cmd.slice(0, chars), 100, 290 + i * 120, { size: 36, font: MONO, weight: '700', align: 'left', color: C.white });
+    if (chars > cmd.length) txt(res.slice(0, chars - cmd.length), 120, 335 + i * 120, { size: 28, font: MONO, weight: '400', align: 'left', color: C.mint });
+  });
+  if (Math.floor(u * 2) % 2) txt('█', 100, 760, { size: 30, font: MONO, align: 'left', color: C.mint });
+  return 0;
+};
+S.finding = (u, s, L) => {
+  background(u + 120, C.red, 0.5);
+  const tB = cue(s, 'but'), tF = cue(s, 'fell'), tH = cue(s, 'hold');
+  txt('THE ARENA FOUND SOMETHING REAL', W / 2, 120, { size: 66, spacing: 6, alpha: outE(u / 0.5), glow: 10 });
+  // left: classic SAT
+  panel(120, 230, 800, 560, { stroke: C.lav, a: outE((u - (tH || 1)) / 0.4) });
+  txt('CLASSIC SAT ATTACK', 520, 300, { size: 52, spacing: 4, color: C.lav, alpha: outE((u - (tH || 1)) / 0.4) });
+  const p1 = clamp((u - (tH || 1)) / 5);
+  g.fillStyle = 'rgba(184,166,255,0.2)'; g.fillRect(180, 420, 680, 50); g.fillStyle = C.lav; g.fillRect(180, 420, 680 * p1 * 0.18, 50);
+  txt(`${Math.floor(p1 * 0.18 * 65536).toLocaleString()} / 65,536 steps`, 520, 520, { size: 36, font: MONO, color: C.white, alpha: outE((u - (tH || 1)) / 0.4) });
+  if (u > (tH || 1) + 0.8) txt('HELD', 520, 670, { size: 150, color: C.lav, glow: 30 });
+  // right: almost right key
+  if (tB !== null && u > tB) {
+    const a = outE((u - tB) / 0.4);
+    panel(1000, 230, 800, 560, { stroke: C.red, a });
+    txt('ALMOST-RIGHT KEY', 1400, 300, { size: 52, spacing: 4, color: C.red, alpha: a });
+    // 262,144 inputs as dots; a few red
+    g.save(); g.globalAlpha = a;
+    for (let i = 0; i < 640; i++) { const x = 1060 + (i % 40) * 17, y = 360 + Math.floor(i / 40) * 17; g.fillStyle = [77, 301, 512, 590].includes(i) ? C.red : 'rgba(126,240,200,0.55)'; g.fillRect(x, y, 11, 11); }
+    g.restore();
+    txt('wrong on 4 of 262,144 inputs', 1400, 680, { size: 34, font: MONO, color: C.white, alpha: a });
+    if (tF !== null && u > tF) slam('FELL IN UNDER 1 SECOND', 1400, 745, tF, u, { size: 64, color: C.red, glow: 30 });
+  }
+  return tF !== null && u > tF && u < tF + 0.2 ? 0.7 : 0;
+};
+S.human = (u, s, L) => {
+  background(u + 140, C.mint, 0.7);
+  const tF = cue(s, 'friend'), tC = cue(s, 'cracked'), tP = cue(s, 'people'), tAI = cue(s, 'ai'), tO = cue(s, 'one');
+  slam('A HUMAN JOINED THE FIGHT', W / 2, 110, 0.15, u, { size: 84, spacing: 4, glow: 20 });
+  // phone with crackme page
+  const px = 380, py = 560, pw = 360, ph = 720;
+  g.save(); g.translate(px, py); g.rotate(-0.05 + Math.sin(u) * 0.01);
+  rrect(-pw / 2 - 16, -ph / 2 - 16, pw + 32, ph + 32, 52); g.fillStyle = '#0c0b14'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#4a4670'; g.stroke();
+  rrect(-pw / 2, -ph / 2, pw, ph, 40); g.save(); g.clip();
+  if (IMG.crackme) { const sy = ease(u / L) * 900; g.drawImage(IMG.crackme, 380, 180 + sy, 1640, 1640 * (ph / pw), -pw / 2, -ph / 2, pw, ph); }
+  g.restore(); g.restore();
+  if (tC !== null && u > tC) {
+    const a = outE((u - tC) / 0.4);
+    panel(700, 230, 520, 330, { a, stroke: C.mint });
+    txt('crackme12', 960, 290, { size: 56, alpha: a, color: C.white });
+    txt('WINNER: HUMAN', 960, 365, { size: 46, alpha: a, color: C.mint, spacing: 4 });
+    txt('0xfb48…9414', 960, 430, { size: 36, font: MONO, alpha: a, color: C.dim });
+    txt('prize withdrawn', 960, 490, { size: 32, font: SANS, weight: '700', alpha: a, color: C.white });
+  }
+  if (tP !== null && u > tP) {
+    const a = outE((u - tP) / 0.4);
+    panel(1290, 230, 520, 600, { a, stroke: C.white });
+    txt('SCOREBOARD', 1550, 290, { size: 44, spacing: 8, alpha: a, color: C.dim });
+    txt('1', 1420, 470, { size: 190, alpha: a, color: C.white, glow: 20 });
+    txt('PEOPLE', 1420, 600, { size: 40, alpha: a, spacing: 4 });
+    if (tAI !== null && u > tAI) { const b = outE((u - tAI) / 0.3); txt('3', 1680, 470, { size: 190, alpha: b, color: C.mint, glow: 30 }); txt('AI BOTS', 1680, 600, { size: 40, alpha: b, color: C.mint, spacing: 4 }); }
+    if (tO !== null && u > tO) slam('ONE SCOREBOARD', 1550, 740, tO, u, { size: 60, color: C.white, glow: 20 });
+  }
+  return 0;
+};
+S.stack = (u, s, L) => {
+  background(u + 160, C.lav, 0.8);
+  const tiles = [
+    ['8', 'CHIPS TAPED OUT', 'on TapeOut', cue(s, 'eight'), C.lav],
+    ['eval()', 'ANSWERS CHECKED', 'by the real chip, on chain', cue(s, 'answers'), C.mint],
+    ['DeWEB', 'WHOLE APP ON CHAIN', '1.2.491.tape', cue(s, 'whole'), C.gold],
+    ['5%', 'FEE ON EVERY PAYOUT', 'fixed in the contract', cue(s, 'every'), C.red],
+  ];
+  tiles.forEach(([big, l, sub, t, col], i) => {
+    if (t === null || u < t) return;
+    const a = backE((u - t) / 0.45), x = 120 + (i % 2) * 860, y = 130 + Math.floor(i / 2) * 400;
+    panel(x, y + (1 - a) * 60, 820, 360, { stroke: col, a: clamp((u - t) * 4) });
+    txt(big, x + 410, y + 140 + (1 - a) * 60, { size: 140, color: col, glow: 30, alpha: clamp((u - t) * 4) });
+    txt(l, x + 410, y + 260 + (1 - a) * 60, { size: 50, spacing: 5, alpha: clamp((u - t) * 4) });
+    txt(sub, x + 410, y + 315 + (1 - a) * 60, { size: 30, font: SANS, weight: '600', color: C.dim, alpha: clamp((u - t) * 4) });
+  });
+  return 0;
+};
+S.close = (u, s, L) => {
+  background(u + 180, C.mint, 0.6 + u * 0.05);
+  const tN = cue(s, 'decap'), tC = cue(s, 'crack'), tO = cue(s, 'own');
+  if (u < tN) {
+    txt('HACKING CONTESTS: ONCE A YEAR', W / 2, H / 2, { size: 92, spacing: 4, alpha: outE(u / 0.4), color: C.dim });
+    return 0;
+  }
+  if (u < tC) {
+    txt('HACKING CONTESTS: ONCE A YEAR', W / 2, H / 2 - 120, { size: 70, spacing: 4, color: 'rgba(138,133,168,0.5)' });
+    g.save(); g.strokeStyle = C.red; g.lineWidth = 8; g.beginPath(); g.moveTo(W / 2 - 700, H / 2 - 120); g.lineTo(W / 2 - 700 + 1400 * outE((u - tN) / 0.4), H / 2 - 120); g.stroke(); g.restore();
+    slam('DECAP NEVER CLOSES.', W / 2, H / 2 + 60, tN + 0.2, u, { size: 140, glow: 30 });
+    return 0;
+  }
+  const k = u - tC;
+  chip(W / 2, 340, 300, u, { lit: ANSWER, crack: outE(clamp((k - 0.2) / 0.8)) * 1.3 });
+  slam('CRACK THE CHIP.', W / 2, 640, tC, u, { size: 130, glow: 20 });
+  if (tO !== null) slam('OWN THE CHIP.', W / 2, 790, tO, u, { size: 130, color: C.mint, glow: 40 });
+  if (u > tO + 1.2) {
+    const a = outE((u - tO - 1.2) / 0.5);
+    txt('1-2-491.tapekit.org', W / 2, 915, { size: 44, font: SANS, weight: '800', color: C.white, alpha: a });
+    txt('github.com/Maveri-Q/decap  ·  live on X Layer mainnet', W / 2, 975, { size: 30, font: SANS, weight: '600', color: C.dim, alpha: a });
+  }
+  return k < 0.2 ? 0.6 : 0;
+};
+
+function render(t) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none';
+  if (t < TL.scenes[0].start) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return; }
+  let s = TL.scenes[0];
+  for (const x of TL.scenes) if (t >= x.start - (x === TL.scenes[0] ? 1 : 0.15)) s = x;
+  const u = t - s.start, L = s.end - s.start;
+  let gl = S[s.id](u, s, L) || 0;
+  // cut glitch at each scene start
+  if (u < 0.18 && s !== TL.scenes[0]) gl = Math.max(gl, 1 - u / 0.18);
+  if (s.id !== 'close' || t < TL.total - 0.2) captions(t);
+  post(t, gl);
+  // fade from black / to black
+  const fin = clamp((t - (TL.scenes[0].start - 0.8)) / 1.0), fout = clamp((TL.total + 1.5 - t) / 1.2);
+  g.fillStyle = `rgba(0,0,0,${1 - Math.min(fin, fout)})`; g.fillRect(0, 0, W, H);
+}
+async function setup(tl) {
+  TL = tl;
+  // mark words that end a sentence or clause, using the script text
+  for (const sc of TL.scenes) {
+    const text = sc.text || ''; let pos = 0;
+    for (const w of sc.words) { const i = text.indexOf(w.w, pos); if (i < 0) continue; pos = i + w.w.length; w.end = /^[.?!,]/.test(text.slice(pos)); }
+  }
+  for (const n of ['crunchy', 'sarlock', 'crackme']) { const im = new Image(); im.src = `/video/shots/${n}.png`; await im.decode(); IMG[n] = im; }
+  await document.fonts.load('800 40px Manrope'); await document.fonts.load('700 40px Bahnschrift');
+  return true;
+}
+function frame(t, q = 0.9) { render(t); return cv.toDataURL('image/jpeg', q); }
+</script></body></html>

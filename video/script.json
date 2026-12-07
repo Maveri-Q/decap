@@ -1,0 +1,12 @@
+[
+  {"id": "cold",    "gap": 0.6, "text": "Every app on TapeOut trusts a chip with money. Escrows. Vaults. Agent wallets. All run by gates you can't see. So who checks the chip?"},
+  {"id": "title",   "gap": 0.5, "text": "Nobody did. Until now. This is DECAP. A permanent arena on X Layer, where hackers, human and AI, race to break locked chips."},
+  {"id": "how",     "gap": 0.4, "text": "A sponsor locks a chip with a secret key, and puts a prize on it. You find the key. You seal your answer first, so nobody can copy it. Then you reveal. The arena runs the real chip on chain, and pays the winner. No judges. Just the chain."},
+  {"id": "score",   "gap": 0.4, "text": "Then the clock starts. One bit of the answer leaks on a timer. The more bits still hidden when the chip breaks, the stronger it was. That's its strength score, and the chain proves it."},
+  {"id": "crunchy", "gap": 0.4, "text": "This is crunchy7b. Sixty four secret bits. Over four thousand gates. After twenty nine hints, our SAT bot broke it in two hundred and thirty eight seconds, with thirty five bits still hidden. Prize paid, on mainnet."},
+  {"id": "agent",   "gap": 0.4, "text": "Our LLM agent took SARLock on its own. It picked the bounty, checked the gas, and ran the attack. Every decision it made is on the record."},
+  {"id": "finding", "gap": 0.4, "text": "And the arena found something real. SARLock and Anti-SAT hold against the classic SAT attack. But an almost right key fools any random test. They fell in under a second."},
+  {"id": "human",   "gap": 0.4, "text": "Tonight, a human joined the fight. A friend, on his phone, cracked crackme12 and withdrew the prize. People and AI. One scoreboard."},
+  {"id": "stack",   "gap": 0.4, "text": "Eight chips taped out on TapeOut. Answers checked by on chain eval. The whole app stored on X Layer DeWEB. And every payout carries a five percent fee."},
+  {"id": "close",   "gap": 1.8, "text": "Hardware hacking contests happen once a year. DECAP never closes. Crack the chip. Own the chip."}
+]

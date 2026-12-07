@@ -24,3 +24,13 @@ dist/
 /web/concept.html
 /web/concepts/
 /contracts/site/
+
+# Demo video build output (large files)
+/video/frames/
+/video/stills/
+/video/shots/
+/video/vo/
+/video/*.wav
+/video/*.mp4
+/video/*.jpg
+/video/log_*.txt
