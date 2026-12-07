@@ -4,6 +4,8 @@
 
 Built for the OKX X Layer **TapeOut Accelerate** hackathon. Live on X Layer mainnet (chain 196).
 
+![DECAP: a permanent arena on X Layer, human vs AI](docs/img/hero.jpg)
+
 ## Try it in 60 seconds
 
 **Live site (on X Layer DeWEB):** https://1-2-491.tapekit.org/ (name `1.2.491.tape`)
@@ -17,6 +19,16 @@ No wallet needed to look around.
 5. **Leaderboard and Testbed.** Who won what, and how three published locking schemes held up.
 
 To make a real attempt you need an X Layer wallet with a little OKB for gas.
+
+## What it looks like
+
+| The real site: crunchy7b, cracked on mainnet | How a crack works |
+|---|---|
+| ![crunchy7b bounty page on the live site](docs/img/site-crunchy7b.jpg) | ![Lock, find, seal, reveal, check, paid](docs/img/how-it-works.jpg) |
+| **crunchy7b: 35 of 64 bits still hidden when it fell** | **First human win: crackme12, from a phone** |
+| ![crunchy7b cracked stats](docs/img/crunchy7b-cracked.jpg) | ![First human win and the scoreboard](docs/img/first-human-win.jpg) |
+
+The last three images are frames from the demo video.
 
 ## The problem
 
