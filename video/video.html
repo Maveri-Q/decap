@@ -222,16 +222,16 @@ S.title = (u, s) => {
   if (u < tD) { slam('UNTIL NOW.', W / 2, H / 2, tN, u, { size: 210, glow: 40 }); return u - tN < 0.2 ? 0.6 : 0; }
   const k = u - tD;
   const crack = clamp((k - 0.1) / 0.9);
-  chip(W / 2, 400, 330, u, { lit: ANSWER, crack: outE(crack) * 1.2, glow: 1 });
+  chip(W / 2, 330, 300, u, { lit: ANSWER, crack: outE(crack) * 1.2, glow: 1 });
   // logo word
   g.save();
   const a = outE((k - 0.3) / 0.5);
-  txt('DECAP', W / 2, 720, { size: 210 + (1 - a) * 80, alpha: a, spacing: 30, glow: 30, weight: '800' });
+  txt('DECAP', W / 2, 620, { size: 210 + (1 - a) * 80, alpha: a, spacing: 30, glow: 30, weight: '800' });
   g.restore();
-  if (u > tP) txt('A PERMANENT ARENA ON X LAYER', W / 2, 840, { size: 54, spacing: 10, color: C.lav, alpha: outE((u - tP) / 0.4) });
-  if (tH && u > tH) { const a2 = outE((u - tH) / 0.3); panel(W / 2 - 520, 885, 300, 70, { a: a2, stroke: C.white }); txt('HUMAN', W / 2 - 370, 921, { size: 46, alpha: a2, spacing: 6 }); }
-  if (u > (tH || 0) + 0.4) { const a2 = outE((u - tH - 0.4) / 0.3); txt('VS', W / 2, 921, { size: 46, alpha: a2, color: C.red }); }
-  if (tAI && u > tAI) { const a2 = outE((u - tAI) / 0.3); panel(W / 2 + 220, 885, 300, 70, { a: a2, stroke: C.mint }); txt('AI', W / 2 + 370, 921, { size: 46, alpha: a2, color: C.mint, spacing: 6 }); }
+  if (u > tP) txt('A PERMANENT ARENA ON X LAYER', W / 2, 735, { size: 54, spacing: 10, color: C.lav, alpha: outE((u - tP) / 0.4) });
+  if (tH && u > tH) { const a2 = outE((u - tH) / 0.3); panel(W / 2 - 520, 790, 300, 70, { a: a2, stroke: C.white }); txt('HUMAN', W / 2 - 370, 826, { size: 46, alpha: a2, spacing: 6 }); }
+  if (u > (tH || 0) + 0.4) { const a2 = outE((u - tH - 0.4) / 0.3); txt('VS', W / 2, 826, { size: 46, alpha: a2, color: C.red }); }
+  if (tAI && u > tAI) { const a2 = outE((u - tAI) / 0.3); panel(W / 2 + 220, 790, 300, 70, { a: a2, stroke: C.mint }); txt('AI', W / 2 + 370, 826, { size: 46, alpha: a2, color: C.mint, spacing: 6 }); }
   return k < 0.25 ? 1 - k * 4 : 0;
 };
 S.how = (u, s, L) => {
@@ -239,9 +239,9 @@ S.how = (u, s, L) => {
   const steps = [
     { t: cue(s, 'sponsor'), title: 'LOCK', sub: 'secret key + prize', col: C.lav },
     { t: cue(s, 'find'), title: 'FIND', sub: 'the key', col: C.mint },
-    { t: cue(s, 'seal'), title: 'SEAL', sub: 'hash first, no copying', col: C.gold },
+    { t: cue(s, 'seal'), title: 'SEAL', sub: 'nobody can copy', col: C.gold },
     { t: cue(s, 'reveal'), title: 'REVEAL', sub: 'the answer', col: C.lav },
-    { t: cue(s, 'arena'), title: 'CHECK', sub: 'real chip, on chain', col: C.mint },
+    { t: cue(s, 'arena'), title: 'CHECK', sub: 'real chip runs', col: C.mint },
     { t: cue(s, 'pays'), title: 'PAID', sub: 'to the winner', col: C.red },
   ];
   const tNo = cue(s, 'no');
@@ -266,8 +266,8 @@ S.how = (u, s, L) => {
     if (i > 0) { g.save(); g.globalAlpha = clamp((u - st.t) * 3); g.strokeStyle = st.col; g.lineWidth = 4; g.setLineDash([10, 10]); g.lineDashOffset = -u * 60; g.beginPath(); g.moveTo(x - gap + 135, y); g.lineTo(x - 135, y); g.stroke(); g.restore(); }
   });
   if (tNo !== null && u > tNo) {
-    slam('NO JUDGES.', W / 2 - 260, 760, tNo, u, { size: 120, color: C.white, glow: 20 });
-    slam('JUST THE CHAIN.', W / 2 + 330, 760, cue(s, 'just'), u, { size: 120, color: C.mint, glow: 30 });
+    slam('NO JUDGES.', W / 2, 680, tNo, u, { size: 110, color: C.white, glow: 20 });
+    slam('JUST THE CHAIN.', W / 2, 820, cue(s, 'just'), u, { size: 110, color: C.mint, glow: 30 });
   }
   return 0;
 };
@@ -327,7 +327,7 @@ S.crunchy = (u, s, L) => {
   if (tP !== null && u > tP) {
     const k = clamp((u - tP) / 0.25);
     g.save(); g.translate(560, 560); g.rotate(-0.16); g.scale(2 - outE(k), 2 - outE(k)); g.globalAlpha = k;
-    g.lineWidth = 10; g.strokeStyle = C.red; g.shadowColor = C.red; g.shadowBlur = 30; rrect(-380, -90, 760, 180, 20); g.stroke();
+    rrect(-380, -90, 760, 180, 20); g.fillStyle = 'rgba(12,6,14,0.92)'; g.fill(); g.lineWidth = 10; g.strokeStyle = C.red; g.shadowColor = C.red; g.shadowBlur = 30; g.stroke(); g.shadowBlur = 0;
     txt('CRACKED', 0, -18, { size: 110, color: C.red, spacing: 14 }); txt('PRIZE PAID · X LAYER MAINNET', 0, 58, { size: 34, color: C.red, spacing: 4 });
     g.restore();
     return k < 1 ? 0.5 : 0;
@@ -360,7 +360,7 @@ S.finding = (u, s, L) => {
   const tB = cue(s, 'but'), tF = cue(s, 'fell'), tH = cue(s, 'hold');
   txt('THE ARENA FOUND SOMETHING REAL', W / 2, 120, { size: 66, spacing: 6, alpha: outE(u / 0.5), glow: 10 });
   // left: classic SAT
-  panel(120, 230, 800, 560, { stroke: C.lav, a: outE((u - (tH || 1)) / 0.4) });
+  panel(120, 230, 800, 600, { stroke: C.lav, a: outE((u - (tH || 1)) / 0.4) });
   txt('CLASSIC SAT ATTACK', 520, 300, { size: 52, spacing: 4, color: C.lav, alpha: outE((u - (tH || 1)) / 0.4) });
   const p1 = clamp((u - (tH || 1)) / 5);
   g.fillStyle = 'rgba(184,166,255,0.2)'; g.fillRect(180, 420, 680, 50); g.fillStyle = C.lav; g.fillRect(180, 420, 680 * p1 * 0.18, 50);
@@ -369,14 +369,14 @@ S.finding = (u, s, L) => {
   // right: almost right key
   if (tB !== null && u > tB) {
     const a = outE((u - tB) / 0.4);
-    panel(1000, 230, 800, 560, { stroke: C.red, a });
+    panel(1000, 230, 800, 600, { stroke: C.red, a });
     txt('ALMOST-RIGHT KEY', 1400, 300, { size: 52, spacing: 4, color: C.red, alpha: a });
     // 262,144 inputs as dots; a few red
     g.save(); g.globalAlpha = a;
     for (let i = 0; i < 640; i++) { const x = 1060 + (i % 40) * 17, y = 360 + Math.floor(i / 40) * 17; g.fillStyle = [77, 301, 512, 590].includes(i) ? C.red : 'rgba(126,240,200,0.55)'; g.fillRect(x, y, 11, 11); }
     g.restore();
     txt('wrong on 4 of 262,144 inputs', 1400, 680, { size: 34, font: MONO, color: C.white, alpha: a });
-    if (tF !== null && u > tF) slam('FELL IN UNDER 1 SECOND', 1400, 745, tF, u, { size: 64, color: C.red, glow: 30 });
+    if (tF !== null && u > tF) slam('FELL IN UNDER 1 SECOND', 1400, 765, tF, u, { size: 56, color: C.red, glow: 30 });
   }
   return tF !== null && u > tF && u < tF + 0.2 ? 0.7 : 0;
 };
@@ -406,7 +406,7 @@ S.human = (u, s, L) => {
     txt('1', 1420, 470, { size: 190, alpha: a, color: C.white, glow: 20 });
     txt('PEOPLE', 1420, 600, { size: 40, alpha: a, spacing: 4 });
     if (tAI !== null && u > tAI) { const b = outE((u - tAI) / 0.3); txt('3', 1680, 470, { size: 190, alpha: b, color: C.mint, glow: 30 }); txt('AI BOTS', 1680, 600, { size: 40, alpha: b, color: C.mint, spacing: 4 }); }
-    if (tO !== null && u > tO) slam('ONE SCOREBOARD', 1550, 740, tO, u, { size: 60, color: C.white, glow: 20 });
+    if (tO !== null && u > tO) slam('ONE SCOREBOARD', 1550, 740, tO, u, { size: 46, color: C.white, glow: 20, spacing: 2 });
   }
   return 0;
 };

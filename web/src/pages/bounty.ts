@@ -181,7 +181,7 @@ function actionButton(label: string, fn: () => Promise<unknown>): HTMLElement {
     msg.textContent = 'Waiting for your wallet…';
     try {
       await fn();
-      msg.textContent = 'Done. Reloading…';
+      msg.textContent = 'Done. If you won, scroll down and tap "Withdraw my winnings".';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     } catch (e) {
       msg.textContent = shortErr(e);
@@ -363,7 +363,14 @@ function attackLab(b: Bounty): HTMLElement {
       }
       worker = new Worker(new URL('../solver.worker.ts', import.meta.url), { type: 'module' });
       const t0 = Date.now();
-      timer = window.setInterval(() => (solveOut.textContent = `Solving… ${Math.round((Date.now() - t0) / 1000)} s`), 500);
+      timer = window.setInterval(() => {
+        const sec = Math.round((Date.now() - t0) / 1000);
+        solveOut.textContent =
+          sec < 20
+            ? `Solving… ${sec} s`
+            : `Solving… ${sec} s
+Big chips can take minutes. Stuck in a wallet app's browser? Some can't run the solver. Open this page in Chrome or Safari, solve it there, then paste the answer here.`;
+      }, 500);
       stopBtn.disabled = false;
       const reply = await new Promise<SolveReply>((res) => {
         worker!.onmessage = (e: MessageEvent<SolveReply>) => res(e.data);
@@ -406,11 +413,16 @@ function attackLab(b: Bounty): HTMLElement {
   const commitBtn = h('button', {}, 'Commit');
   const revealBtn = h('button', {}, 'Reveal');
   const withdrawBtn = h('button', { class: 'ghost' }, 'Withdraw my winnings');
+  const withdrawText = h('div', {});
+  const withdrawNote = callout('trophy', withdrawText);
+  withdrawNote.style.display = 'none';
 
   const refresh = async () => {
     const who = currentAccount();
     commitBtn.disabled = revealBtn.disabled = !open;
     withdrawBtn.style.display = 'none';
+    withdrawBtn.className = 'ghost';
+    withdrawNote.style.display = 'none';
     if (!who) {
       status.textContent = 'Connect a wallet to commit. You pay only gas.';
       return;
@@ -430,6 +442,9 @@ function attackLab(b: Bounty): HTMLElement {
     if (bal > 0n) {
       lines.push(`You have ${money(bal)} to withdraw.`);
       withdrawBtn.style.display = '';
+      withdrawBtn.className = '';
+      withdrawNote.style.display = '';
+      withdrawText.replaceChildren(h('p', {}, h('b', {}, `You won ${money(bal)}. `), 'It is waiting in the arena. Tap "Withdraw my winnings" to send it to your wallet.'));
     }
     status.textContent = lines.join('\n');
   };
@@ -479,7 +494,13 @@ function attackLab(b: Bounty): HTMLElement {
     }),
   );
 
-  withdrawBtn.addEventListener('click', () => guarded(status, () => send(config().arena, ARENA_ABI, 'withdraw', [])).then(refresh));
+  withdrawBtn.addEventListener('click', () =>
+    guarded(status, async () => {
+      status.textContent = 'Confirm the withdraw in your wallet…';
+      const r = await send(config().arena, ARENA_ABI, 'withdraw', []);
+      withdrawText.replaceChildren(h('p', {}, h('b', {}, 'Sent. '), `The prize is in your wallet (block ${r.blockNumber}).`));
+    }).then(refresh),
+  );
 
   card.append(
     cardHead('h3', 'seal', 'Step 2. Claim it on chain', 'peach'),
@@ -489,6 +510,7 @@ function attackLab(b: Bounty): HTMLElement {
       'Two steps, so nobody can copy your answer. Commit sends a sealed fingerprint of it. A few seconds later, Reveal sends the answer. Your secret stays in this browser until then.',
     ),
     answer,
+    withdrawNote,
     open
       ? h('div', { class: 'row' }, commitBtn, revealBtn, withdrawBtn)
       : h('div', { class: 'row' }, h('span', { class: 'muted' }, 'This bounty is closed to new commits. '), withdrawBtn),
