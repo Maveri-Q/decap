@@ -569,7 +569,7 @@ function runSummary(log: RunLogLite): string {
   const result =
     log.outcome === 'cracked' || log.outcome === 'pending'
       ? `${log.llm && log.fallback ? 'Cracked' : 'Cracked it'}${solve ? ` in ${solve} s` : ''}${log.exact === false ? ', with an almost-right key' : ''}.`
-      : /held|timeout|time/.test(log.outcome)
+      : /held|timeout|time|no-answer/.test(log.outcome)
         ? 'Ran out of time. The chip held.'
         : log.outcome === 'error'
           ? 'Stopped with an error. Nothing was sent.'
@@ -590,7 +590,8 @@ async function runLogs(b: Bounty): Promise<HTMLElement> {
     return card;
   }
   const practice = runs.filter((r) => (r.log.outcome === 'dry-run' || r.log.outcome === 'running') && !r.log.steps.some((st) => st.tx));
-  const real = runs.filter((r) => !practice.includes(r));
+  const misses = runs.filter((r) => r.log.outcome === 'no-answer' && !r.log.steps.some((st) => st.tx));
+  const real = runs.filter((r) => !practice.includes(r) && !misses.includes(r));
   const runView = ({ file, log }: { file: string; log: RunLogLite }) => {
     const aiWrote = log.explanation && !log.explanation.by.startsWith('template');
     return h(
@@ -618,6 +619,8 @@ async function runLogs(b: Bounty): Promise<HTMLElement> {
       );
   };
   card.append(...real.map(runView));
+  if (misses.length)
+    card.append(h('details', { class: 'practice' }, h('summary', {}, `${misses.length} earlier ${misses.length === 1 ? 'try' : 'tries'} that ran out of time`), ...misses.map(runView)));
   if (practice.length)
     card.append(h('details', { class: 'practice' }, h('summary', {}, `${practice.length} practice ${practice.length === 1 ? 'run' : 'runs'}, which sent nothing`), ...practice.map(runView)));
   return card;
