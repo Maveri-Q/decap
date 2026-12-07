@@ -8,7 +8,7 @@ Proof links are in [CLAIMS.md](CLAIMS.md). Live site: https://1-2-491.tapekit.or
 - **Who uses it first:** security learners and CTF players, hardware-security researchers, and AI agent builders who need fresh tests that can't be found online.
 - **Inside TapeOut:** any app that trusts a chip with money can post that chip as a bounty. If it survives, it gets a public "survived X days, Y attempts, Z prize" record.
 - **How it earns:** a 5% fee on every payout, fixed in the contract. A $500 round earns $25.
-- **Honest status:** no outside users or revenue yet.
+- **Honest status:** no outside users or revenue yet. One friend of the builder cracked the easiest chip from his phone, with gas we sent him.
 
 ## 2. Innovation
 

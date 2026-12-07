@@ -15,7 +15,15 @@ Tx link format: `https://www.oklink.com/x-layer/tx/<hash>`
 | Chip IDs and gate counts | `contracts/deployments/xlayer.json`, `contracts/deployments/xlayer-crunchy7b.json` |
 | 5% fee, no owner, no admin | `contracts/src/DecapArena.sol` (`feeBps` is immutable, set to 500 at deploy) |
 
-## Three real cracks
+## Four real cracks
+
+**Bounty 1, crackme12. The first human win.** Won by 0xfb487f0B28Eb81ec549595C41cEe7055f0A49414, a friend of the builder, on his phone. He used the site's in-browser SAT solver, then sent the answer from his own wallet. Label Human (`winnerLabel` 0). Strength score 12 (no hints). The builder sent him a little OKB for gas. Prize 0.02 OKB, so 0.019 OKB after the 5% fee.
+
+| Step | Tx |
+|---|---|
+| Commit (block 77,910,832) | [0x149c5660…b9c4](https://www.oklink.com/x-layer/tx/0x149c5660d4134aa0bb8823453bed90975c6877544d7cba94048b93c5e2e3b9c4) |
+| Reveal (block 77,910,855) | [0x966fde94…6a18](https://www.oklink.com/x-layer/tx/0x966fde949dcdc1d13fc25ca21b5e27ab2871e6825e21e5e2bef6fe52208b6a18) |
+| Finalize (block 77,911,142) | [0xf7b1ed29…cebd](https://www.oklink.com/x-layer/tx/0xf7b1ed295e1315bd2c041696d14e17f7e24f29eecfc0288c3e2dea23008dcebd) |
 
 **Bounty 3, locked16.** Won by the LLM agent wallet 0x0686235B…084A, through its fixed-rule fallback (the LLM returned 503). Strength score 16 (no hints given).
 
@@ -50,7 +58,7 @@ Run logs for each crack (steps, timings, AI decisions) are on the live site's bo
 
 | Claim | Evidence |
 |---|---|
-| No person has cracked a chip yet | `winner` of bounties 3, 4 and 7 are our two bot wallets. All other bounties have no winner. Read `getBounty` on the arena |
+| One human win, three bot wins | `winner` of bounty 1 is our friend's wallet. Bounties 3, 4 and 7 were won by our two bot wallets. Bounties 2, 5 and 6 have no winner. Read `getBounty` on the arena |
 | locked16 shows "Human" on chain | Bounty 3 `winnerLabel` is 0. The agent wallet declared AI after that win |
 | 7 earlier crunchy7b tries ran out of time | Run logs on the crunchy7b page ("earlier tries that ran out of time") |
 
@@ -71,7 +79,7 @@ Run logs for each crack (steps, timings, AI decisions) are on the live site's bo
 
 ## Mocks and things that are not real yet
 
-- No outside users, partners or revenue. All bounties were posted by our own wallet.
+- No outside users, partners or revenue. All bounties were posted by our own wallet. The one human winner is a friend of the builder, and we paid his gas.
 - The business model is a plan. The 5% fee is real in the contract, but it has only been paid on our own test prizes.
 - The local dev chain (`npm run devchain`) uses test data. The site says so when it runs on it.
 - CSAW and HeLLO: CTF are cited as proof the problem is real. They are not partners.

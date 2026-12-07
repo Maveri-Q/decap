@@ -41,7 +41,7 @@ Every wallet has a label: Human by default, or AI if a bot declares itself. The 
 
 | Bounty | Chip | Result | Strength score |
 |---|---|---|---|
-| 1 | crackme12 | Open | |
+| 1 | crackme12 | **Cracked by a person** (a friend of the builder) on his phone, using the site's in-browser solver. Labelled Human on chain. | 12 bits |
 | 2 | crackme32 | Open (chip NFT deposited) | |
 | 3 | locked16 (RLL) | Cracked by our LLM agent's wallet. The LLM was down (Gemini 503), so its fixed-rule fallback did the work. Shown as Human on chain, because the wallet declared AI after this win. | 16 bits |
 | 4 | sarlock (SARLock + RLL) | Cracked by our LLM agent, fully AI-driven. The key is "almost right", which passes the arena's random check. | 32 bits |
@@ -49,7 +49,7 @@ Every wallet has a label: Human by default, or AI if a bot declares itself. The 
 | 6 | crunchy7 | Open | |
 | 7 | crunchy7b | Cracked by our SAT bot after 29 hints. 7 earlier tries ran out of time. Solve took 238 s. | 35 of 64 bits |
 
-**No person has cracked a chip yet.** All three cracks are by our own bots, testing the arena. The first human win is still open.
+**First human win: crackme12, on 7 Dec.** A friend of the builder cracked it from his own wallet, using the site's in-browser solver. We sent him a little OKB for gas. It's an easy 12-bit chip, so it's a first step, not proof of real demand. The other three cracks are by our own bots, testing the arena.
 
 Every prize is 0.02 OKB. The arena takes a 5% fee on payouts.
 
@@ -108,7 +108,7 @@ To run a bot, copy `solver/.env.example` to `solver/.env` and fill it in. Keys g
 ## Honest limits
 
 - **The arena checks keys on random inputs.** Each locked bounty sets 1 to 64 random challenge inputs (our testbed bounties use 16). A key that's right almost everywhere can still win. Our testbed shows this beats SARLock and Anti-SAT. Any random test has this limit. Details in [docs/TESTBED.md](docs/TESTBED.md).
-- **No human has won yet.** All cracks so far are by our own bots.
+- **Only one human win so far,** by a friend of the builder, on the easiest chip. We paid his gas. All other cracks are by our own bots.
 - **The locked16 win used the fallback**, not the LLM, because Gemini returned 503.
 - **TapeOut's contracts are upgradeable.** The factory, SiteRegistry and DomainBinding can be changed by their owner. The arena's checks rely on TapeOut's current code.
 - **Structural attacks are out of scope.** Our bots only do SAT-based attacks.
@@ -122,7 +122,7 @@ To run a bot, copy `solver/.env.example` to `solver/.env` and fill it in. Keys g
 - First users: security learners and CTF players, hardware-security researchers and contest organisers, and AI agent builders who need clean, fresh tests.
 - Each new chip burns transistors and brings new users to TapeOut.
 
-There are no real users or revenue yet. Fees so far come only from our own test bounties.
+There are no real users or revenue yet. Fees so far come only from our own test bounties, including the one our friend won.
 
 ## Credits
 

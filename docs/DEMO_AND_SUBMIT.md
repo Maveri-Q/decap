@@ -20,7 +20,7 @@ Click the commit or withdraw link. Show OKLink. "Here's the prize moving on chai
 "We put three published locking schemes on chain. SARLock and Anti-SAT hold against the classic SAT attack. But an almost-right key passes the arena's random check, so they fell in under a second. That's a real finding."
 
 **2:15 to 2:30. Leaderboard** (Leaderboard page)
-"People and AI share one board. So far, only our own bots have won. The first human win is still open."
+"People and AI share one board. Our bots won three chips. Today a friend cracked crackme12 on his phone, the first human win. It's the easiest chip, but it shows a normal person can do it end to end."
 
 **2:30 to 2:45. Close** (back to Arena)
 "The whole site is stored on X Layer DeWEB. A 5% fee on payouts pays for the arena. DECAP: crack the chip, own the chip."
@@ -38,7 +38,7 @@ Tips: no music needed. Check the video is under 3 minutes. Upload to YouTube as 
    - Processor: 0x4FEF0Bf92732Fb3b8EcD87b6BeB786a8E9BD3155 (#491). Circuit IDs 1 to 8.
    - Arena contract: 0x1bA15Ddf9615f575eF3CbE8a9FC76372635bd6e2
    - Ecosystem usage: TapeOut factory, on-chain eval, circuit NFTs, BEM and transistors, DeWEB. See docs/JUDGING.md.
-   - Users: none outside the team yet. Say so honestly.
+   - Users: none outside the team yet, apart from one friend who cracked crackme12 (we paid his gas). Say so honestly.
    - Revenue model: 5% fee on payouts, fixed in the contract.
    - Why users pay and stay: sponsors get a strength score and a "survived" record. Hackers win prizes and the chip. AI builders get fresh, uncheatable tests.
    - Demo video link.
