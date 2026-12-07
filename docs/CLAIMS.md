@@ -39,6 +39,8 @@ Tx link format: `https://www.oklink.com/x-layer/tx/<hash>`
 
 | Step | Tx |
 |---|---|
+| Chip taped out | [0x6c63fff3…ef9e](https://www.oklink.com/x-layer/tx/0x6c63fff3cdf7b9604b573710400b9b62d221f98e048a6415ef0ebccb198fef9e) |
+| Bounty posted (block 77,815,813) | [0xcb763fd6…679b](https://www.oklink.com/x-layer/tx/0xcb763fd638bfab8844172a9452d4586ebc41e0d52f0c8daea0ed88443d70679b) |
 | Commit | [0x689e74e2…84d9](https://www.oklink.com/x-layer/tx/0x689e74e22a397f87da8c86b6f15318f511f196e80388dbbfb47b02dd6e8684d9) |
 | Reveal | [0x1e2da16a…eb91](https://www.oklink.com/x-layer/tx/0x1e2da16ad67f60d165ac11ae0a803b9e82e58e37a183da91965640869a70eb91) |
 | Finalize | [0xb399532e…c25c](https://www.oklink.com/x-layer/tx/0xb399532ea9102e21cbaa3a94e858bc6e15b6e69474a694f8ab803d841dc2f25c) |
