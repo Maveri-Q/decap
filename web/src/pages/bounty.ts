@@ -102,7 +102,7 @@ async function hintsCard(b: Bounty): Promise<HTMLElement> {
   const next = Number(b.start) + (b.hintsRevealed + 1) * b.hintInterval;
   const stopped = b.status === Status.OPEN && (await hintsStopped(b.id));
   card.append(
-    h('p', {}, `The defender gives away one answer bit every ${b.hintInterval} seconds, so the chip gets weaker over time. ${b.hintsRevealed} of ${b.hintCount} given.`),
+    h('p', {}, `The defender gives away one answer bit every ${b.hintInterval % 60 ? `${b.hintInterval} seconds` : `${b.hintInterval / 60} minutes`}, so the chip gets weaker over time. ${b.hintsRevealed} of ${b.hintCount} given so far.`),
     h('p', { class: 'muted' }, 'Answer bits, first bit on the left:'),
     bits,
     b.hintsLate || stopped
@@ -189,7 +189,7 @@ function shortErr(e: unknown): string {
 
 function structureCard(b: Bounty): HTMLElement {
   const card = h('div', { class: 'card' }, h('h2', {}, 'Inside the chip'));
-  const body = h('div', {}, loading('Downloading the netlist from the chain…'));
+  const body = h('div', {}, loading('Downloading the chip design (its gate list) from the chain…'));
   card.append(body);
   void (async () => {
     try {
@@ -221,7 +221,7 @@ function structureCard(b: Bounty): HTMLElement {
       );
       drawLevels(canvas, perLevel);
     } catch (e) {
-      body.replaceChildren(h('p', { class: 'muted' }, `Could not load the netlist: ${shortErr(e)}`));
+      body.replaceChildren(h('p', { class: 'muted' }, `Could not load the chip design: ${shortErr(e)}`));
     }
   })();
   return card;
@@ -340,7 +340,7 @@ function attackLab(b: Bounty): HTMLElement {
   });
   runBtn.addEventListener('click', async () => {
     runBtn.disabled = true;
-    solveOut.textContent = 'Loading the chip netlist from the chain…';
+    solveOut.textContent = 'Loading the chip design from the chain…';
     try {
       const known: [number, number][] = [];
       for (let i = 0; i < b.hintsRevealed; i++) known.push([i, Number((b.revealedBits >> BigInt(i)) & 1n)]);
@@ -475,7 +475,7 @@ function attackLab(b: Bounty): HTMLElement {
     h(
       'p',
       { class: 'muted' },
-      'Two steps, so nobody can copy your answer from the mempool. Commit sends only a hash of your answer. Two blocks later, reveal sends the answer. ',
+      'Two steps, so nobody can copy your answer while it waits to go on chain. First, Commit sends a sealed fingerprint of your answer (a hash). Two blocks later (a few seconds), Reveal sends the answer itself. ',
       'Your secret salt is kept in this browser until you reveal.',
     ),
     answer,

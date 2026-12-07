@@ -1,4 +1,11 @@
 import { getBounty, getRecord, LABELS, Status } from '../chain';
+import { config as cfgOf } from '../config';
+
+/** Our own bots by name; anyone else by their on-chain label. */
+const botOrLabel = (winner: string, label: number) => {
+  const bot = cfgOf().bots[winner.toLowerCase()];
+  return bot ? (bot.kind === 'llm-agent' ? 'Our LLM agent (AI)' : 'Our SAT bot (AI)') : (LABELS[label] ?? '');
+};
 import { config } from '../config';
 import { h, loading, pill, tx } from '../ui';
 import { loadRuns } from './bounty';
@@ -47,7 +54,7 @@ export async function testbedPage(root: HTMLElement): Promise<void> {
               h('td', {}, h('a', { href: `#/b/${id}` }, scheme)),
               h('td', {}, String(b.answerBits)),
               h('td', {}, pill(b)),
-              h('td', {}, rec ? LABELS[rec.winnerLabel] : b.status === Status.PENDING ? `${LABELS[b.winnerLabel]} (pending)` : '–'),
+              h('td', {}, rec ? botOrLabel(rec.winner, rec.winnerLabel) : b.status === Status.PENDING ? `${botOrLabel(b.winner, b.winnerLabel)} (pending)` : '–'),
               h('td', {}, rec ? String(rec.blocksToSolve) : '–'),
               h('td', {}, rec ? `${rec.hiddenBits} bits` : '–'),
               h('td', {}, run?.log.exact === true ? 'Exact' : run?.log.exact === false ? 'Approximate' : '–'),

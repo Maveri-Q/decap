@@ -113,7 +113,7 @@ export async function leaderboardPage(root: HTMLElement): Promise<void> {
                   {},
                   h('td', {}, String(i + 1)),
                   h('td', {}, addr(s.who), bot ? h('div', {}, h('a', { href: bot.code, target: '_blank', rel: 'noopener' }, bot.name)) : null),
-                  h('td', {}, LABELS[s.label] ?? ''),
+                  h('td', {}, bot ? (s.label === 0 ? 'AI (our bot; chain says Human)' : `${LABELS[s.label]}, our bot`) : (LABELS[s.label] ?? '')),
                   h('td', {}, String(s.wins)),
                   h('td', {}, money(s.prize)),
                 );

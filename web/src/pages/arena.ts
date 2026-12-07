@@ -1,4 +1,4 @@
-import { allBounties, Mode, Status, type Bounty, LABELS } from '../chain';
+import { allBounties, cachedBounties, bountiesKey, Mode, Status, type Bounty, LABELS } from '../chain';
 import { chipInfo, config, winnerTag, wonByAi } from '../config';
 import { h, loading, money, pill, timeLeft, addr, when } from '../ui';
 import { mountChip } from '../chip3d';
@@ -75,10 +75,28 @@ function hero(bounties: Bounty[]): HTMLElement {
 }
 
 export async function arenaPage(root: HTMLElement): Promise<void> {
+  // Show the last reading at once, then swap in the fresh one if anything changed.
+  const hash = location.hash;
+  const cached = cachedBounties();
   const wait = loading();
-  root.append(wait);
-  const bounties = await allBounties();
-  wait.remove();
+  if (cached) draw(root, cached.list);
+  else root.append(wait);
+  let fresh: Bounty[];
+  try {
+    fresh = await allBounties();
+  } catch (e) {
+    if (!cached || location.hash !== hash) throw e;
+    const mins = Math.max(1, Math.round((Date.now() - cached.at) / 60000));
+    root.prepend(h('p', { class: 'note' }, `Could not reach X Layer just now. This is the reading from ${mins} min ago. Reload to try again.`));
+    return;
+  }
+  if (location.hash !== hash && !(hash === '' && location.hash === '#/')) return;
+  if (cached && bountiesKey(cached.list) === bountiesKey(fresh)) return;
+  root.replaceChildren();
+  draw(root, fresh);
+}
+
+function draw(root: HTMLElement, bounties: Bounty[]): void {
   root.append(hero(bounties));
 
   const now = Date.now() / 1000;
@@ -100,11 +118,20 @@ export async function arenaPage(root: HTMLElement): Promise<void> {
       counter(money(prizeOpen), 'prize money open'),
       counter(cracked.length, 'cracked'),
       counter(survived.length, 'survived'),
-      counter(`${cracked.length - aiWins} / ${aiWins}`, 'won by humans / AI'),
-      counter(attempts, 'answers committed'),
-      counter(wallets, 'wallets: defenders and winners'),
+      counter(cracked.length - aiWins, 'cracked by people'),
+      counter(aiWins, 'cracked by AI bots'),
+      counter(attempts, 'answers sent in'),
+      counter(wallets, 'wallets that posted or won'),
     ),
   );
+  if (cracked.length && cracked.length === aiWins)
+    root.append(
+      h(
+        'p',
+        { class: 'muted' },
+        `No person has cracked a chip yet. ${aiWins === 1 ? 'The one crack so far was' : aiWins === 2 ? 'Both cracks so far were' : `All ${aiWins} cracks so far were`} made by our own AI bots, to prove the arena works end to end. The open chips are waiting for the first human winner.`,
+      ),
+    );
 
   if (bounties.length === 0) {
     root.append(h('p', {}, 'No bounties yet.'));

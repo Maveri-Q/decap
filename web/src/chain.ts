@@ -117,12 +117,34 @@ export const commitOf = async (id: bigint, who: Address) => {
   return { hash, blockNumber, seq, label };
 };
 
-/** All bounties, newest first. */
+/** All bounties, newest first. Each fresh read is also saved, so the next visit can show it at once. */
 export async function allBounties(): Promise<Bounty[]> {
   const n = Number(await bountyCount());
   const ids = Array.from({ length: n }, (_, i) => BigInt(n - i));
-  return Promise.all(ids.map(getBounty));
+  const list = await Promise.all(ids.map(getBounty));
+  try {
+    localStorage.setItem(cacheKey(), JSON.stringify({ at: Date.now(), list }, (_, v) => (typeof v === 'bigint' ? { $n: v.toString() } : v)));
+  } catch {
+    /* Storage full or blocked: no cache, nothing else changes. */
+  }
+  return list;
 }
+
+const cacheKey = () => `decap:bounties:${config().chainId}:${config().arena.toLowerCase()}`;
+
+/** The last chain reading saved in this browser, if any. Shown only until the fresh read arrives. */
+export function cachedBounties(): { at: number; list: Bounty[] } | null {
+  try {
+    const raw = localStorage.getItem(cacheKey());
+    if (!raw) return null;
+    return JSON.parse(raw, (_, v) => (v && typeof v === 'object' && '$n' in v ? BigInt(v.$n) : v));
+  } catch {
+    return null;
+  }
+}
+
+/** A short fingerprint of a bounty list, to tell whether a fresh read changed anything. */
+export const bountiesKey = (list: Bounty[]) => JSON.stringify(list, (_, v) => (typeof v === 'bigint' ? v.toString() : v));
 
 export const evalCircuit = (processor: Address, id: bigint, input: Hex) =>
   pub().readContract({ address: processor, abi: PROCESSOR_ABI, functionName: 'eval', args: [id, input] }) as Promise<Hex>;
