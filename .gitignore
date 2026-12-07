@@ -20,3 +20,6 @@ dist/
 /solver/scratch-tmp/
 /scratch-local-site/
 /solver/runs-fork/
+/web/src/concept/
+/web/concept.html
+/web/concepts/
