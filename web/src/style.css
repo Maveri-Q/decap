@@ -1,3 +1,5 @@
+/* Manrope (SIL Open Font License), shipped with the site so it loads from X Layer, not Google. */
+@font-face { font-family: 'Manrope'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('./fonts/manrope-latin.woff2') format('woff2'); }
 /* Soft light and frosted glass. One quiet accent (lavender), used for live things and the parts you can act on. */
 :root {
   --bg: #f4f2fb;
