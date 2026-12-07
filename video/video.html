@@ -48,7 +48,7 @@ function panel(x, y, w, h, { a = 1, stroke = 'rgba(184,166,255,0.35)', fill = 'r
 function slam(s, x, y, t0, u, opt = {}) {
   if (u < t0) return;
   const k = clamp((u - t0) / 0.22);
-  const sz = (opt.size || 120) * (1 + (1 - outE(k)) * 0.9);
+  const sz = (opt.size || 120) * (1 + (1 - outE(k)) * 0.3);
   txt(s, x, y, { ...opt, size: sz, alpha: (opt.alpha ?? 1) * clamp(k * 3) });
 }
 function hash(seed, n = 64) { let s = '0x'; for (let i = 0; i < n; i++) s += '0123456789abcdef'[Math.floor(rnd(seed * 97 + i) * 16)]; return s; }
@@ -195,16 +195,16 @@ function captions(t) {
 const S = {};
 S.cold = (u, s, L) => {
   background(u, C.lav, 0.5 + u * 0.05);
-  const z = 1 + u * 0.03;
+  const z = 1 + u * 0.02;
   const lit = []; const k = Math.floor(u * 3); for (let i = 0; i < 64; i++) lit.push(rnd(i + k) > 0.8 ? ANSWER[i] : null);
-  chip(W / 2, H / 2 + 40, 400 * z, u, { lit, rot: Math.sin(u * 0.4) * 0.05, glow: 0.6 });
+  chip(W / 2, 520, 330 * z, u, { lit, rot: Math.sin(u * 0.4) * 0.05, glow: 0.6 });
   const tE = cue(s, 'escrows'), tV = cue(s, 'vaults'), tA = cue(s, 'agent'), tAll = cue(s, 'all'), tWho = cue(s, 'who');
   g.save(); g.globalAlpha = 1;
   if (u < tAll) {
     if (u < cue(s, 'escrows')) { txt('EVERY APP ON TAPEOUT', W / 2, 140, { size: 64, spacing: 8, alpha: outE(u / 0.6), color: C.dim }); txt('TRUSTS A CHIP WITH MONEY', W / 2, 220, { size: 92, spacing: 4, alpha: outE((u - 1.2) / 0.5), glow: 20 }); }
-    slam('ESCROWS', 400, 860, tE, u, { size: 110, color: C.lav, glow: 30 });
-    slam('VAULTS', W / 2, 860, tV, u, { size: 110, color: C.mint, glow: 30 });
-    slam('AGENT WALLETS', 1480, 860, tA, u, { size: 110, color: C.gold, glow: 30 });
+    slam('ESCROWS', 330, 880, tE, u, { size: 84, color: C.lav, glow: 30 });
+    slam('VAULTS', 850, 880, tV, u, { size: 84, color: C.mint, glow: 30 });
+    slam('AGENT WALLETS', 1440, 880, tA, u, { size: 84, color: C.gold, glow: 30 });
   } else if (u < tWho) {
     txt('ALL RUN BY GATES YOU CAN\'T SEE', W / 2, 170, { size: 88, spacing: 6, alpha: outE((u - tAll) / 0.4), glow: 14 });
   } else {
