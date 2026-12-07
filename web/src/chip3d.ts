@@ -24,12 +24,8 @@ export async function mountChip(canvas: HTMLCanvasElement, answerBits: number, b
 
   const chip = new THREE.Group();
   scene.add(chip);
-  chip.add(
-    new THREE.Mesh(
-      new RoundedBoxGeometry(4, 0.5, 4, 6, 0.18),
-      new THREE.MeshPhysicalMaterial({ color: 0x23213a, roughness: 0.28, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.15 }),
-    ),
-  );
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0x23213a, roughness: 0.28, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.15 });
+  chip.add(new THREE.Mesh(new RoundedBoxGeometry(4, 0.5, 4, 6, 0.18), bodyMat));
   const gold = new THREE.MeshStandardMaterial({ color: 0xe6c27a, metalness: 1, roughness: 0.25 });
   const pin = new THREE.BoxGeometry(0.11, 0.07, 0.42);
   const per = 16;
@@ -70,6 +66,19 @@ export async function mountChip(canvas: HTMLCanvasElement, answerBits: number, b
   shadow.position.y = -0.9;
   shadow.scale.set(1, 0.8, 1);
   scene.add(shadow);
+  // Dark mode: lift the body a little and add a soft lavender rim light so the chip stands out.
+  const rim = new THREE.DirectionalLight(0xb3a3ff, 0);
+  rim.position.set(-4, 2, -5);
+  scene.add(rim);
+  const theme = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    bodyMat.color.setHex(dark ? 0x2b2748 : 0x23213a);
+    rim.intensity = dark ? 0.9 : 0;
+    (shadow.material as InstanceType<typeof THREE.MeshBasicMaterial>).opacity = dark ? 0.35 : 0.12;
+    (shadow.material as InstanceType<typeof THREE.MeshBasicMaterial>).color.setHex(dark ? 0x000000 : 0x5b4bb0);
+  };
+  theme();
+  addEventListener('themechange', theme);
 
   let mx = 0;
   let my = 0;
@@ -95,6 +104,7 @@ export async function mountChip(canvas: HTMLCanvasElement, answerBits: number, b
     // Stop and free the GPU when the page changes.
     if (!canvas.isConnected) {
       removeEventListener('pointermove', onMove);
+      removeEventListener('themechange', theme);
       ro.disconnect();
       renderer.dispose();
       return;

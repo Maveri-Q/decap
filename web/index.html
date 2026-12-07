@@ -2,6 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // Pick light or dark before the page paints: the saved choice, else the device setting.
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('decap:theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DECAP: break the chip, win the chip</title>
     <meta name="description" content="A permanent arena on X Layer where locked chips get attacked for real. Crack one, win the prize and the chip." />
@@ -16,7 +25,7 @@
     <div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
     <div id="banner"></div>
     <header class="top">
-      <a href="#/" class="brand"><img src="./logo.svg" alt="" width="30" height="30" />DECAP</a>
+      <a href="#/" class="brand"><img class="logo-light" src="./logo.svg" alt="" width="30" height="30" /><img class="logo-dark" src="./logo-dark.svg" alt="" width="30" height="30" />DECAP</a>
       <nav>
         <a href="#/">Arena</a>
         <a href="#/leaderboard">Leaderboard</a>
@@ -24,6 +33,7 @@
         <a href="#/post">Post a chip</a>
         <a href="#/about">How it works</a>
       </nav>
+      <span id="theme"></span>
       <span id="wallet"></span>
     </header>
     <main id="app"></main>

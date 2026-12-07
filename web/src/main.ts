@@ -1,5 +1,5 @@
 import { loadConfig, config } from './config';
-import { h, errorBox } from './ui';
+import { h, errorBox, themeButton } from './ui';
 import { arenaPage } from './pages/arena';
 import { bountyPage } from './pages/bounty';
 import { leaderboardPage } from './pages/leaderboard';
@@ -54,6 +54,7 @@ async function start(): Promise<void> {
   }
   const c = config();
   if (c.network !== 'xlayer') document.getElementById('banner')!.textContent = c.label;
+  document.getElementById('theme')!.append(themeButton());
   document.getElementById('wallet')!.append(walletButton());
   window.addEventListener('hashchange', render);
   await render();

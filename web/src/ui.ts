@@ -118,6 +118,8 @@ const ICONS: Record<string, string> = {
   shield: '<path d="M12 3 5 6v5.5c0 4.5 3 7.7 7 9.5 4-1.8 7-5 7-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
   bolt: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>',
 };
 
@@ -169,4 +171,28 @@ export function skeleton(kind: 'table' | 'cards' | 'hero' = 'table'): HTMLElemen
     { class: 'glass skeltable', 'aria-busy': 'true', 'aria-label': 'Reading from X Layer' },
     [1, 2, 3, 4, 5].map(() => h('div', { class: 'skelrow' }, bar('8%'), bar('26%'), bar('14%'), bar('18%'), bar('20%'))),
   );
+}
+
+/** Light/dark switch. The choice is saved in this browser; until then the device setting wins. */
+export function themeButton(): HTMLElement {
+  const btn = h('button', { class: 'themebtn', type: 'button' });
+  const paint = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    btn.replaceChildren(icon(dark ? 'sun' : 'moon', 18));
+    btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    btn.title = dark ? 'Light mode' : 'Dark mode';
+  };
+  btn.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem('decap:theme', next);
+    } catch {
+      /* Not saved; it still switches for this visit. */
+    }
+    paint();
+    window.dispatchEvent(new Event('themechange'));
+  });
+  paint();
+  return btn;
 }
